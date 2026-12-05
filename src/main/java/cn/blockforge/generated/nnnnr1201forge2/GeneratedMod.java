@@ -197,6 +197,7 @@ public final class GeneratedMod {
         MinecraftForge.EVENT_BUS.register(character.naoya.NaoyaDomain.class);
         MinecraftForge.EVENT_BUS.register(character.mainline.Mainline.class);
         MinecraftForge.EVENT_BUS.register(GuideBook.class);   // 开局《游玩方法手册》   // 共同主线成就
+        MinecraftForge.EVENT_BUS.register(character.mainline.KillRouteAdvancements.class);   // r474：击杀清单进度树加载自检
         MinecraftForge.EVENT_BUS.register(character.TechniqueApi.class);
         MinecraftForge.EVENT_BUS.register(character.domain.DomainStyleReload.class);
         MinecraftForge.EVENT_BUS.register(character.domain.PictureDomainApi.class);
@@ -211,15 +212,21 @@ public final class GeneratedMod {
             character.ryu.RyuDomain.reset();
             character.naoya.NaoyaDomain.reset();
             character.yuki.YukiDomain.reset();
+            character.yuki.YukiCombat.reset();
             character.hakari.HakariDomain.reset();
         });
         character.CharacterCasting.registerEffect("megumi", character.megumi.MegumiSkills.TEN_SHADOWS, (net.minecraft.server.level.ServerPlayer p, character.CharacterSkill skill, int rank) -> Network.sendTo(p, new Network.Effect(308, p.getId(), p.position(), net.minecraft.world.phys.Vec3.ZERO, 0f, 0, 0)));
-        // 九十九由基·星之怒：四招全部原版伤害实现
-        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.MASS_FIST, character.yuki.YukiCombat::massFist);
-        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.GARUDA, character.yuki.YukiCombat::garuda);
-        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.STAR_CRASH, character.yuki.YukiCombat::starCrash);
+        // 九十九由基·星之怒（重做版：7 非领域 + 1 保留领域）
+        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.STAR_FIST, character.yuki.YukiCombat::starFist);
+        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.GARUDA_WHIP, character.yuki.YukiCombat::garudaWhip);
+        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.GARUDA_KICK, character.yuki.YukiCombat::garudaKick);
+        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.GARUDA_BIND, character.yuki.YukiCombat::garudaBind);
+        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.VIRTUAL_MASS, character.yuki.YukiCombat::virtualMass);
+        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.HEAVEN_BREAKER, character.yuki.YukiCombat::heavenBreaker);
+        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.BLACK_HOLE, character.yuki.YukiCombat::blackHole);
         character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.DOMAIN, character.yuki.YukiCombat::domain);
         MinecraftForge.EVENT_BUS.addListener(character.yuki.YukiDomain::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(character.yuki.YukiCombat::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(character.yuki.YukiCombat::onHurt);
         MinecraftForge.EVENT_BUS.addListener(character.yuki.YukiCombat::onPlayerTick);
 
@@ -232,7 +239,6 @@ public final class GeneratedMod {
         character.CharacterCasting.registerCooldownScale("hakari", character.hakari.HakariCombat::cooldownScale);
         MinecraftForge.EVENT_BUS.addListener(character.hakari.HakariDomain::onServerTick);
         MinecraftForge.EVENT_BUS.register(character.hakari.HakariCombat.class);
-        character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.STAR_RAGE, character.yuki.YukiCombat::starRage);
         MinecraftForge.EVENT_BUS.register(character.CharacterService.class);
         MinecraftForge.EVENT_BUS.register(character.CharacterRewards.class);
         // 漏壶·灾厄火焰：三招自定义效果 + 被动免疫 + 第一章泡岩浆进度

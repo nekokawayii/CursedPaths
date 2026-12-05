@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_23_gojo",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:megumi_spawn_egg"
+    },
+    "title": {
+      "text": "#24 伏黑惠(降灵)",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#24 · MPI 5.9994 · HP 60000 · ATK 240 · 十影 9 只式神并入此节点",
+      "color": "gray"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:megumi"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

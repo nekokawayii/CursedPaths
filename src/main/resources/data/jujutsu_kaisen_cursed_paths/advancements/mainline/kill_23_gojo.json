@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_22_uraume_npc",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:gojo_spawn_egg"
+    },
+    "title": {
+      "text": "#23 五条悟",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#23 · MPI 5.8090 · HP 150000 · ATK 20",
+      "color": "gray"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:gojo"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

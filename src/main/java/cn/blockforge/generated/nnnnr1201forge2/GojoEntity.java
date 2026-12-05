@@ -38,6 +38,7 @@ public final class GojoEntity extends Monster {
     private int rest,alternate,chantStep;
     private Vec3 center=Vec3.ZERO;
     private int domain;
+    private long domainOpenedAt;
     public GojoEntity(EntityType<? extends Monster> type,Level level){super(type,level);setPersistenceRequired();xpReward=5000;}
     public static void attributes(net.minecraftforge.event.entity.EntityAttributeCreationEvent e){
         e.put(VoidContent.GOJO.get(),Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,HEALTH).add(Attributes.ARMOR,ARMOR).add(Attributes.MOVEMENT_SPEED,0.3).add(Attributes.ATTACK_DAMAGE,20).add(Attributes.FOLLOW_RANGE,120).add(Attributes.KNOCKBACK_RESISTANCE,0.8).build());
@@ -247,8 +248,8 @@ public final class GojoEntity extends Monster {
             }
             case 7->{ // 无量空处
                 if(age==1){
-                    center=position();domain=400;
-                    fx(GojoFx.DOMAIN_OPEN,center,getLookAngle(),GojoFx.DOMAIN_RADIUS,400,0);
+                    center=position();domain=400;domainOpenedAt=level().getGameTime();
+                    fx(GojoFx.DOMAIN_OPEN,center,getLookAngle(),GojoFx.DOMAIN_RADIUS,400,0L);
                     level().playSound(null,blockPosition(),SoundEvents.WARDEN_ROAR,SoundSource.HOSTILE,3,0.5f);
                     DomainClash.opened(this,center,GojoFx.DOMAIN_RADIUS);
                     announce("领域展开 · 无量空处：情报灌输，无法行动");
@@ -382,17 +383,17 @@ public final class GojoEntity extends Monster {
     public boolean clashDomainActive(){return domain>0;}
     public Vec3 clashCenter(){return center;}
     public void extendDomain(int ticks){if(domain>0)domain+=ticks;}
-    public void clashVisual(boolean show){if(show&&domain>0)fx(GojoFx.DOMAIN_OPEN,center,getLookAngle(),GojoFx.DOMAIN_RADIUS,domain,0);else fx(GojoFx.DOMAIN_CLOSE,center,Vec3.ZERO,1,4,0);}
-    public void clashCloseDomain(){if(domain>0)character.npc.NpcLegacyCombat.burnout(this);domain=0;fx(GojoFx.DOMAIN_CLOSE,center,Vec3.ZERO,1,4,0);}
+    public void clashVisual(boolean show){if(show&&domain>0)fx(GojoFx.DOMAIN_OPEN,center,getLookAngle(),GojoFx.DOMAIN_RADIUS,domain,Math.max(0L,level().getGameTime()-domainOpenedAt));else fx(GojoFx.DOMAIN_CLOSE,center,Vec3.ZERO,1,4,0);}
+    public void clashCloseDomain(){if(domain>0)character.npc.NpcLegacyCombat.burnout(this);domain=0;domainOpenedAt=0;fx(GojoFx.DOMAIN_CLOSE,center,Vec3.ZERO,1,4,0);}
     /** 天逆蛑·术式切断：打断正在引导的苍/赫、清掉光球与激光，并关闭无量空处。 */
     public void severTechnique(){clashCloseDomain();orbs.clear();beams.clear();finish();}
     public static boolean mindLocked(LivingEntity e){return !ExpeditionEvents.mindShield(e)&&!DomainClash.counterCasting(e)&&!character.mainline.Mainline.simpleProtected(e)&&e.getPersistentData().getLong("GojoVoid")>e.level().getGameTime();}
     private void tickDomain(long now){
         if(domain<=0||DomainClash.active(this))return;
         domain--;
-        if(domain<=0){character.npc.NpcLegacyCombat.burnout(this);fx(GojoFx.DOMAIN_CLOSE,center,Vec3.ZERO,1,4,0);return;}
+        if(domain<=0){character.npc.NpcLegacyCombat.burnout(this);domainOpenedAt=0;fx(GojoFx.DOMAIN_CLOSE,center,Vec3.ZERO,1,4,0);return;}
         center=position(); // 领域跟着五条悟走：画布与判定半径都以他为球心
-        if(now%20==0)fx(GojoFx.DOMAIN,center,getLookAngle(),GojoFx.DOMAIN_RADIUS,30,0);
+        if(now%20==0)fx(GojoFx.DOMAIN,center,getLookAngle(),GojoFx.DOMAIN_RADIUS,30,Math.max(0L,now-domainOpenedAt));
         double domR=GojoFx.DOMAIN_RADIUS;
         for(LivingEntity p:BossTargets.nearby(this,(int)domR)){
             if(!valid(p)||p.position().distanceToSqr(center)>domR*domR)continue;

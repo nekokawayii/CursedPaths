@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_18_higuruma_npc",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:hakari_npc_spawn_egg"
+    },
+    "title": {
+      "text": "#19 秤金次",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#19 · MPI 5.3562 · HP 27000 · ATK 8",
+      "color": "gray"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:hakari_npc"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

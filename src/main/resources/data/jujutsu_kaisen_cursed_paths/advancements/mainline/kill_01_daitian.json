@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/sorcerer",
+  "display": {
+    "icon": {
+      "item": "minecraft:iron_sword"
+    },
+    "title": {
+      "text": "#1 咒胎戴天",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#1 · MPI 3.0335 · HP 200 · ATK 6",
+      "color": "gray"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:daitian"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

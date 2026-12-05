@@ -8,6 +8,11 @@ public final class KurisuFx {
     public static final int WINGS=803;
     /** 松手圣光柱：地面金色法阵 + 天空裂口（自绘层，position=落点）。 */
     public static final int PILLAR=804;
-    public static final int FIRST=PLAY, LAST=PILLAR;
+    /** Unique authoritative combat FX (805–818); see KurisuCombat.fx() payloads. */
+    public static final int BAPTISM=805, FLAME=806, SPEARS=807, GATE=808, SWORD=809,
+        THUNDER=810, STORM=811, EXECUTE=812, SUPPER_MARK=813, SUPPER_BLAST=814,
+        DOMAIN=815, DOMAIN_SYNC=816, PURE_MELEE=817, HIT=818,
+        SIN_SMOKE=819, SPEAR_PIN=820, GATE_EAT=821, SWORD_HIT=822, SIN_HALO=823, FEATHERS=824;
+    public static final int FIRST=PLAY, LAST=FEATHERS;
     private KurisuFx() {}
 }

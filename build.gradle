@@ -1,5 +1,5 @@
 plugins { id 'java'; id 'net.minecraftforge.gradle' version '[6.0,6.2)' }
-version = '1.8.1-original-textures-r464'
+version = '1.8.1-original-textures-r481'
 group = 'cn.blockforge.generated.nnnnr1201forge2'
 base { archivesName = "jujutsu-kaisen-cursed-paths-forge-1.20.1" }
 // 产物文件名固定为 jujutsu-kaisen-cursed-paths-forge-1.20.1（不带版本号），版本号只保留在 jar 内部的 mods.toml 里。
@@ -26,6 +26,7 @@ minecraft {
             // 迭代用服务器单独放一个文件夹（仓库外），避免 world/logs 混进工程
             workingDirectory project.file('../咒命歧路-迭代服')
             property 'forge.logging.console.level', 'info'
+            property 'mixin.env.disableRefMap', 'true'
             args '--nogui'
             mods { cursed { source sourceSets.main } }
         }

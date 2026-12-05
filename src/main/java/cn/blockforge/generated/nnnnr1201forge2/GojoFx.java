@@ -62,6 +62,19 @@ public final class GojoFx {
         GojoOpticsClient.receive(e);
         // 终止消息不依赖粒子前置是否存在。
         if(e.kind()==BLUE_END){GojoTrailClient.drop(orbKey(e));}
+        // 无量空处走模组全新自绘着色器与顶点渲染通道（不依赖旧 Photon 画布），seed 携带服务端权威已流逝刻数。
+        if(e.kind()==DOMAIN_OPEN){
+            drop("domain");
+            GojoVoidClient.open(e.owner(),at,e.size(),Math.max(20,e.life()),e.seed());
+            return;
+        }
+        if(e.kind()==DOMAIN){
+            if(GojoVoidClient.recentlyClosed())return;
+            if(GojoVoidClient.active(e.owner()))GojoVoidClient.refresh(e.owner(),at,e.size(),40,e.seed());
+            else GojoVoidClient.open(e.owner(),at,e.size(),40,e.seed()); // 中途进服或走进领域立即同步当前阶段
+            return;
+        }
+        if(e.kind()==DOMAIN_CLOSE){drop("domain");GojoVoidClient.close();return;}
         // 宇宙大爆炸走模组自己的顶点通路（GojoBlastClient），**不依赖 Photon**：
         // 必须在 ready() 门槛之前处理，否则没装 Photon 的客户端就只剩一声响。
         if(e.kind()==BIG_BANG){
@@ -150,17 +163,6 @@ public final class GojoFx {
                 GojoBlastClient.spawn(at,Math.max(2,e.size()),0xE0C08C);
             }
             case TELEPORT->{PhotonFx.shockwave(at,0x99D8C8FF,1.8,14);PhotonFx.shockwave(e.direction(),0x99D8C8FF,1.8,14);}
-            case DOMAIN_OPEN->{
-                drop("domain");
-                GojoVoidClient.open(e.owner(),at,e.direction(),e.size(),Math.max(20,e.life()));
-            }
-            case DOMAIN->{
-                // 收起后的 3 秒内丢掉心跳：迟到的包不许把已经收起的领域再放回来
-                if(GojoVoidClient.recentlyClosed())break;
-                if(GojoVoidClient.active())GojoVoidClient.refresh(e.owner(),at,e.size(),40);
-                else GojoVoidClient.open(e.owner(),at,e.direction(),e.size(),40); // 中途进服也能看到画布
-            }
-            case DOMAIN_CLOSE->{drop("domain");GojoVoidClient.close();}
             default->{}
         }
     }

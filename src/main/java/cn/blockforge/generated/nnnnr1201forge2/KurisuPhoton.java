@@ -1,5 +1,6 @@
 package cn.blockforge.generated.nnnnr1201forge2;
 
+import character.kurisu.KurisuFx;
 import character.kurisu.KurisuSkills;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -40,7 +41,89 @@ public final class KurisuPhoton {
         int d=Math.max(12,life);
         switch(skill){
             case KurisuSkills.HORN -> horn(variant,at,dir,d,owner);
-            default -> legacy(skill,at,dir,d);
+            default -> {}
+        }
+    }
+
+    /** 除号角/剥夺洗礼外其余 9 式的 Photon 辅助粒子层（余烬、羽毛、火花、冲击波）。 */
+    public static void combat(int kind,Vec3 at,Vec3 dir,int life,float size){
+        int d=Math.max(10,life);
+        switch(kind){
+            case KurisuFx.FLAME -> {
+                stop(kind);
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.RING,7.8,.9,.34,GLOW,0,0,0x66FFF6D8,GOLD,true,d,24,14,.08,.25).move(0,.15,0),
+                    PhotonFx.Part.at(PhotonFx.SPHERE,7.2,1,.26,GLOW,0,0,0xAAFFFFFF,AMBER,true,d,28,16,.12,.15).move(0,1.2,0),
+                    PhotonFx.Part.at(PhotonFx.RING,6.8,.6,.4,FEATHER,0,0,0xAAFFF6D8,GOLD,true,d,34,6,-.06,.2).move(0,3.5,0)
+                ),d,0,false);
+            }
+            case KurisuFx.SPEARS -> {
+                add(kind,0,PhotonFx.shockwave(at,0xCCFFD77A,2.2,14),16,0,false);
+                add(kind,0,PhotonFx.sphere(at,.7,.28,0xCCFFF6D8,GOLD,GLOW,true,10,8,12,0),12,0,false);
+            }
+            case KurisuFx.SPEAR_PIN -> {
+                stop(kind);
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.RING,2.0,.25,.24,RUNE1,0,0,AMBER,GOLD,true,d,18,6,.02,.8).move(0,.1,0)
+                ),d,0,false);
+            }
+            case KurisuFx.GATE -> {
+                stop(kind);
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.RING,2.8,.2,.26,RUNE2,0,0,AMBER,GOLD,true,d,20,8,.02,1.1)
+                ),d,0,false);
+            }
+            case KurisuFx.GATE_EAT -> {
+                add(kind,0,PhotonFx.sphere(at,.6,.35,0xDDFFF6D8,GOLD,GLOW,true,10,8,14,0),12,0,false);
+            }
+            case KurisuFx.SWORD_HIT -> {
+                add(kind,0,PhotonFx.shockwave(at,0xDDFFD77A,2.0,12),14,0,false);
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.SPHERE,.8,1,.22,STREAK,.08,.45,WHITE,GOLD,true,6,8,20,.35,0)
+                ),12,0,false);
+            }
+            case KurisuFx.THUNDER -> {
+                stop(kind);
+                add(kind,0,PhotonFx.shockwave(at,0xEEFFE9A8,4.6,18),22,0,false);
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.SPHERE,1.4,1,.32,GLOW,0,0,WHITE,GOLD,true,14,12,24,.28,0).move(0,.4,0),
+                    PhotonFx.Part.at(PhotonFx.RING,3.0,.4,.26,STREAK,.06,.4,GOLD,AMBER,true,16,12,18,.22,.6).move(0,.2,0)
+                ),20,0,false);
+            }
+            case KurisuFx.STORM -> {
+                stop(kind);
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.RING,4.2,.5,.42,FEATHER,0,0,0x88FFF6D8,GOLD,true,d,24,10,.22,2.4).move(0,1.2,0),
+                    PhotonFx.Part.at(PhotonFx.RING,7.5,.6,.38,FEATHER,0,0,0x88FFE9A8,GOLD,true,d,24,10,.24,-2.0).move(0,5.0,0),
+                    PhotonFx.Part.at(PhotonFx.RING,6.0,.8,.3,STREAK,.08,.6,0xAAFFD77A,AMBER,true,d,18,10,.26,2.8).move(0,3.0,0)
+                ),d,0,false);
+            }
+            case KurisuFx.EXECUTE -> {
+                stop(kind);
+                add(kind,0,PhotonFx.shockwave(at,size>0.5f?0xFFFFF6D8:0xAAFFD77A,size>0.5f?3.2:2.0,14),16,0,false);
+                add(kind,0,PhotonFx.sphere(at,size>0.5f?1.1:.7,.5,WHITE,GOLD,GLOW,true,12,10,18,.2),16,0,false);
+            }
+            case KurisuFx.SUPPER_BLAST -> {
+                stop(kind);
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.RING,12,1,.6,GLOW,0,0,0x99FFD77A,GOLD,true,24,20,8,.65,0).move(0,1.0,0),
+                    PhotonFx.Part.at(PhotonFx.SPHERE,16,1,.45,FEATHER,0,0,0xAAFFF6D8,GOLD,true,28,28,8,.25,.4).move(0,2.5,0)
+                ),32,0,false);
+            }
+            case KurisuFx.FEATHERS -> {
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.RING,1.2,.6,.35,FEATHER,0,0,AMBER,GOLD,true,30,36,12,-.04,.4).move(0,1.2,0),
+                    PhotonFx.Part.at(PhotonFx.SPHERE,.8,1,.25,GLOW,0,0,WHITE,GOLD,true,14,16,12,.08,0).move(0,.6,0)
+                ),45,0,false);
+            }
+            case KurisuFx.DOMAIN -> {
+                stop(kind);
+                add(kind,0,PhotonFx.parts(at,
+                    PhotonFx.Part.at(PhotonFx.RING,28,.8,.45,GLOW,0,0,0x44FFF6D8,GOLD,true,d,40,12,.04,.15).move(0,1,0),
+                    PhotonFx.Part.at(PhotonFx.SPHERE,24,1,.3,FEATHER,0,0,0x55FFE9A8,GOLD,true,d,50,6,-.03,.08).move(0,8,0)
+                ),d,0,false);
+            }
+            default -> {}
         }
     }
 
@@ -117,65 +200,6 @@ public final class KurisuPhoton {
         // ⑥ 落地冲击波
         add(KurisuSkills.HORN,V_PILLAR,PhotonFx.shockwave(at.add(0,.1,0),0xFFFFD77A,14,22),30,owner,false);
         add(KurisuSkills.HORN,V_PILLAR,PhotonFx.ring(at.add(0,.08,0),5.2,.9,WHITE,GOLD,60,18,10),24,owner,false);
-    }
-
-    // ---------------------------------------------------------------- 其余 10 式沿用旧画法
-    private static void legacy(int skill,Vec3 at,Vec3 dir,int d){
-        int life=d;
-        switch(skill){
-            case KurisuSkills.BAPTISM -> {
-                add(skill,0,PhotonFx.beam(at.add(0,26,0),at,0.7,8),12,0,false);
-                add(skill,0,PhotonFx.shell(at,4,0x66FFF6D8,0,20),24,0,false);
-            }
-            case KurisuSkills.FLAME -> {
-                add(skill,0,PhotonFx.ring(at.add(0,.15,0),3.2,.55,GOLD,0,26,160,16),170,0,false);
-                add(skill,0,PhotonFx.sphere(at.add(0,.6,0),2.2,.55,WHITE,0,GLOW,true,160,12,20,.5),170,0,false);
-            }
-            case KurisuSkills.SPEARS -> {
-                for(int i=0;i<4;i++){
-                    double a=i*Math.PI/2, r=1.6;
-                    Vec3 base=at.add(Math.cos(a)*r,0,Math.sin(a)*r);
-                    add(skill,0,PhotonFx.beam(base.add(0,20,0),base,0.35,6),10,0,false);
-                }
-                add(skill,0,PhotonFx.ring(at,2.6,.4,GOLD,0,30,20,12),24,0,false);
-            }
-            case KurisuSkills.GATE -> {
-                add(skill,0,PhotonFx.ring(at,2.0,.6,GOLD,0xFFD77A,32,150,14),160,0,false);
-                add(skill,0,PhotonFx.ring(at.add(0,.2,0),1.4,.35,WHITE,0,24,150,10),160,0,false);
-            }
-            case KurisuSkills.SWORD -> {
-                add(skill,0,PhotonFx.sphere(at,.5,.5,WHITE,0xFFD77A,GLOW,true,260,8,18,.6),270,0,false);
-                add(skill,0,PhotonFx.beam(at,at.add(dir.scale(2.2)),0.25,260),270,0,false);
-            }
-            case KurisuSkills.THUNDER -> {
-                add(skill,0,PhotonFx.beam(at.add(0,30,0),at,2.0,8),12,0,false);
-                add(skill,0,PhotonFx.shockwave(at,0xFFFFE9A8,5,14),18,0,false);
-                add(skill,0,PhotonFx.ring(at,3.4,.6,GOLD,0xFFD77A,40,24,12),26,0,false);
-            }
-            case KurisuSkills.STORM -> {
-                add(skill,0,PhotonFx.shell(at,7,0x55FFF6D8,0,30),34,0,false);
-                add(skill,0,PhotonFx.ring(at,7.5,.7,GOLD,0xFFD77A,52,26,16),30,0,false);
-            }
-            case KurisuSkills.EXECUTE -> {
-                add(skill,0,PhotonFx.sphere(at,.8,.9,WHITE,0xFFD77A,GLOW,true,10,6,26,.4),14,0,false);
-                add(skill,0,PhotonFx.shockwave(at,0xFFFFD77A,3,12),16,0,false);
-            }
-            case KurisuSkills.SUPPER -> {
-                for(int i=0;i<3;i++){
-                    double a=i*Math.PI*2/3, r=5;
-                    Vec3 base=at.add(Math.cos(a)*r,0,Math.sin(a)*r);
-                    add(skill,0,PhotonFx.beam(base.add(0,30,0),base,1.4,8),12,0,false);
-                }
-                add(skill,0,PhotonFx.shockwave(at,0xFFFFD77A,7,16),18,0,false);
-            }
-            case KurisuSkills.DOMAIN -> {
-                int dur=Math.max(60,Math.min(600,life));
-                add(skill,0,PhotonFx.shell(at,22,0x44FFF6D8,0,dur),dur,0,false);
-                add(skill,0,PhotonFx.ring(at,20,.7,WHITE,0xFFF6D8,36,dur,14),dur,0,false);
-            }
-            default -> {}
-        }
-        add(skill,0,PhotonFx.sphere(at,.35,.45,WHITE,0xFFD77A,GLOW,true,8,5,14,0),10,0,false);
     }
 
     // ---------------------------------------------------------------- 生命周期

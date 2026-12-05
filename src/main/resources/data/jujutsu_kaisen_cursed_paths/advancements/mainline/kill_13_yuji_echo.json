@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_12_yuji_npc",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:yuji_spawn_egg"
+    },
+    "title": {
+      "text": "#13 虎杖残影",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#13 · MPI 4.5711 · HP 30000 · ATK 5",
+      "color": "gray"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:yuji_echo"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

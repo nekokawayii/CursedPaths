@@ -35,7 +35,8 @@ public final class CurseHostility {
         return true;
     }
     @SubscribeEvent public static void join(EntityJoinLevelEvent event){
-        if(event.getLevel().isClientSide()||!(event.getEntity() instanceof Mob mob)||!hunter(mob))return;
+        // 伏黑惠自己装 NPC 索敌目标（见 MegumiEntity.registerGoals），这里不再重复挂一个抢锁。
+        if(event.getLevel().isClientSide()||!(event.getEntity() instanceof Mob mob)||mob instanceof MegumiEntity||!hunter(mob))return;
         // 每次实体实例加入只安装一次；不要把这个瞬时标志写入NBT。
         if(installed.put(mob,Boolean.TRUE)!=null)return;
         mob.targetSelector.addGoal(1,new NearestAttackableTargetGoal<>(mob,LivingEntity.class,10,true,false,target->enemy(mob,target)));

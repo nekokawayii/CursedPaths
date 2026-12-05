@@ -47,7 +47,7 @@ public final class GojoCombat {
     private static final Map<UUID,Orb> guiding=new HashMap<>();
     private static final class State {
         final ServerPlayer p;final ServerLevel level;
-        int casting=-1,age;UUID target;Vec3 center=Vec3.ZERO;long domainUntil;int chargeSkill=-1;long chargeAt;boolean chargeFired;
+        int casting=-1,age;UUID target;Vec3 center=Vec3.ZERO;long domainUntil,domainOpenedAt;int chargeSkill=-1;long chargeAt;boolean chargeFired;
         /** 结印"放下"后 = true：无量空处只控制、**不再造成伤害**（下一次展开时复位）。 */
         boolean controlOnly;
         /** 展开音效的时间轴：>0 表示还要在那一刻播放 gojodomainmid（起手音 1.445 秒之后）。 */
@@ -170,9 +170,10 @@ public final class GojoCombat {
         s.controlOnly=false;   // 新一次展开：伤害恢复
         // 展开音效：先放起手，1.445 秒（29 刻）后再放 mid —— 两段无缝衔接
         // 展开音效已提前到"按下释放键"那一刻由 Skills.startVoidSeal 播放（音量 5），这里不再重复播。
-        s.center=p.position();s.domainUntil=p.level().getGameTime()+UNLIMITED_TICKS;
-        // direction 带上朝向：客户端把白边黑洞摆在正前方
-        Network.send(p.serverLevel(),new Network.Effect(GojoFx.DOMAIN_OPEN,p.getId(),s.center,p.getLookAngle(),GojoFx.DOMAIN_RADIUS,400,0));
+        long openedAt=p.level().getGameTime();
+        s.center=p.position();s.domainOpenedAt=openedAt;s.domainUntil=openedAt+UNLIMITED_TICKS;
+        // seed 传递服务端权威已流逝刻数（展开瞬间为 0），保证所有场内玩家与中途进入者时间轴完全一致
+        fx(p,GojoFx.DOMAIN_OPEN,s.center,p.getLookAngle(),GojoFx.DOMAIN_RADIUS,400,0L);
         DomainClash.opened(p,s.center,GojoFx.DOMAIN_RADIUS);
         p.displayClientMessage(Component.literal("领域展开 · 无量空处：情报灌输，范围内敌人无法行动 · 再按释放键放下（放下后仅控制）"),true);
         p.sendSystemMessage(Component.literal("无量空处已展开 · 半径 "+(int)GojoFx.DOMAIN_RADIUS+" 格 · "+(UNLIMITED_TICKS/20)+" 秒 · 再按=放下(仅控制) · 放下后再按一次=收起（收起后 120 秒熔断，可修复）"));
@@ -377,7 +378,7 @@ public final class GojoCombat {
     public static void closeDomain(ServerPlayer p){
         State s=states.get(p.getUUID());
         if(s==null||s.domainUntil<=0)return;
-        s.domainUntil=0;s.controlOnly=false;
+        s.domainUntil=0;s.domainOpenedAt=0;s.controlOnly=false;
         Skills.endVoidSeal(p); // 领域关闭：无量空处的结印状态（解冻/手势/放下标记）一并清掉
         fx(p,GojoFx.DOMAIN_CLOSE,s.center,Vec3.ZERO,1,4,0);
         // 只进入普通熔断：不写 DomainClashPenaltyUntil，因此可以用"修复熔断"解除
@@ -386,7 +387,7 @@ public final class GojoCombat {
             p.sendSystemMessage(Component.literal("无量空处关闭 · 术式熔断 "+BalanceRules.number(DomainClashRules.BURNOUT_TICKS/20)+" 秒（可用修复熔断解除）"));
         }
     }
-    public static void clashVisual(ServerPlayer p,boolean show){State s=states.get(p.getUUID());if(s==null||s.domainUntil<=0)return;if(show)fx(p,GojoFx.DOMAIN_OPEN,s.center,p.getLookAngle(),GojoFx.DOMAIN_RADIUS,(int)Math.max(1,s.domainUntil-p.level().getGameTime()),0);else fx(p,GojoFx.DOMAIN_CLOSE,s.center,Vec3.ZERO,1,4,0);}
+    public static void clashVisual(ServerPlayer p,boolean show){State s=states.get(p.getUUID());if(s==null||s.domainUntil<=0)return;if(show){long now=p.level().getGameTime();fx(p,GojoFx.DOMAIN_OPEN,s.center,p.getLookAngle(),GojoFx.DOMAIN_RADIUS,(int)Math.max(1,s.domainUntil-now),Math.max(0L,now-s.domainOpenedAt));}else fx(p,GojoFx.DOMAIN_CLOSE,s.center,Vec3.ZERO,1,4,0);}
     public static void extendDomain(ServerPlayer p,int ticks){State s=states.get(p.getUUID());if(s!=null&&s.domainUntil>0)s.domainUntil+=ticks;}
     /** 赫的爆炸半径（格）与范围内伤害/击退（用户指定：**半径 5 格**内都有伤害和击退）。 */
     public static final double RED_RADIUS=5.0;
@@ -554,8 +555,8 @@ public final class GojoCombat {
             if(s.domainUntil>0&&!DomainClash.active(p)&&s.domainUntil<=p.level().getGameTime())closeDomain(p);
             if(s.domainUntil>0){
                 s.center=p.position(); // 领域跟着施法者走：画布与判定半径都以他为球心
-                if(p.level().getGameTime()%20==0)fx(p,GojoFx.DOMAIN,s.center,p.getLookAngle(),GojoFx.DOMAIN_RADIUS,30,0);
                 long now=p.level().getGameTime();
+                if(now%20==0)fx(p,GojoFx.DOMAIN,s.center,p.getLookAngle(),GojoFx.DOMAIN_RADIUS,30,Math.max(0L,now-s.domainOpenedAt));
                 // 无量空处展开音效：起手 gojodomainstart（1.445 秒）之后无缝接 gojodomainmid
                 if(s.midSoundAt>0&&now>=s.midSoundAt){s.midSoundAt=0;SkillSounds.play(p,"gojo_domain_mid");}
                 double domR=GojoFx.DOMAIN_RADIUS;

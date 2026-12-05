@@ -131,6 +131,8 @@ public final class ShadowSystem {
     }
     public static LivingEntity target(ShadowEntity e,LivingEntity owner){
         if(e.ritual())return e.validTarget(owner)?owner:null;
+        // 主人是伏黑惠时优先跟主人的目标走，实现双向共享仇恨。
+        if(owner instanceof MegumiEntity m){LivingEntity shared=m.getTarget();if(e.validTarget(shared))return shared;}
         if(owner instanceof ServerPlayer p)return CombatSafety.summonTarget(p,e,24);
         LivingEntity hit=owner.getLastHurtMob();
         if(owner.tickCount-owner.getLastHurtMobTimestamp()<200&&e.validTarget(hit))return hit;

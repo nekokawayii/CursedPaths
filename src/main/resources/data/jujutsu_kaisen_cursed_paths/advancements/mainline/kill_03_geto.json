@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_02_sokushinbutsu",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:geto_spawn_egg"
+    },
+    "title": {
+      "text": "#3 羂索/夏油",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#3 · MPI 3.7624 · HP 1500 · ATK 12",
+      "color": "gray"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:geto"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

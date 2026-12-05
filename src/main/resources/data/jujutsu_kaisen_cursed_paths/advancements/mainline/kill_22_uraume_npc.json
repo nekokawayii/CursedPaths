@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_21_ryu_npc",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:uraume_npc_spawn_egg"
+    },
+    "title": {
+      "text": "#22 里梅",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#22 · MPI 5.7043 · HP 15000 · ATK 8",
+      "color": "gray"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:uraume_npc"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

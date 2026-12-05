@@ -92,7 +92,10 @@ public final class ShadowEntity extends PathfinderMob {
     @Override public boolean hurt(DamageSource source,float amount){
         if(action()==DISSOLVE)return false;
         if(!ritual()&&(source.getEntity()==owner()||source.getEntity() instanceof ShadowEntity s&&!s.ritual()&&Objects.equals(s.ownerId(),ownerId())))return false;
-        return super.hurt(source,amount);
+        boolean accepted=super.hurt(source,amount);
+        // 只有真的吃到伤害才记仇：被无敌帧或事件取消掉的不算。
+        if(accepted&&!level().isClientSide&&source.getEntity() instanceof LivingEntity attacker&&owner() instanceof MegumiEntity m)m.reportThreat(attacker);
+        return accepted;
     }
     @Override public void die(DamageSource source){super.die(source);if(!level().isClientSide&&dead&&!registeredDeath){registeredDeath=true;ShadowBindings.release(this);if(owner() instanceof MegumiEntity m)m.forgetGuard(this);ShadowSystem.defeated(this);if(level() instanceof ServerLevel l)ShadowSystem.fx(l,0,position(),position(),Math.max(.6f,getBbWidth()),35);}}
     private boolean strike(LivingEntity target,double multiplier){

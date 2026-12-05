@@ -569,5 +569,99 @@
         "attenuation_distance": 512
       }
     ]
+  },
+  "hakari_door_valve": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/door_valve"]
+  },
+  "hakari_door_crash": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/door_crash"]
+  },
+  "hakari_guard_scrape": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/guard_scrape"]
+  },
+  "hakari_guard_punch": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/guard_punch"]
+  },
+  "hakari_rush": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/rush"]
+  },
+  "hakari_glass": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/glass"]
+  },
+  "hakari_balls": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/balls"]
+  },
+  "hakari_balls_hit": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/balls_hit"]
+  },
+  "hakari_coin_toss": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/coin_toss"]
+  },
+  "hakari_coin_land": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/coin_land"]
+  },
+  "hakari_error": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/error"]
+  },
+  "hakari_jackpot": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/jackpot"]
+  },
+  "hakari_jackpot_loop": {
+    "sounds": [
+      {
+        "name": "jujutsu_kaisen_cursed_paths:hakari/jackpot_loop",
+        "stream": true
+      }
+    ]
+  },
+  "hakari_love_train": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/love_train"]
+  },
+  "hakari_reversal": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:hakari/reversal"]
+  },
+  "kurisu_baptism": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/baptism"]
+  },
+  "kurisu_flame": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/flame"]
+  },
+  "kurisu_spear": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/spear"]
+  },
+  "kurisu_gate": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/gate"]
+  },
+  "kurisu_sword": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/sword"]
+  },
+  "kurisu_sword_hit": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/sword_hit"]
+  },
+  "kurisu_thunder": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/thunder"]
+  },
+  "kurisu_storm": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/storm"]
+  },
+  "kurisu_execute": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/execute"]
+  },
+  "kurisu_supper_charge": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/supper_charge"]
+  },
+  "kurisu_supper_blast": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/supper_blast"]
+  },
+  "kurisu_domain_loop": {
+    "category": "music",
+    "sounds": [{
+      "name": "jujutsu_kaisen_cursed_paths:kurisu/domain_loop",
+      "stream": true,
+      "attenuation_distance": 512
+    }]
+  },
+  "kurisu_pure_melee": {
+    "sounds": ["jujutsu_kaisen_cursed_paths:kurisu/pure_melee"]
   }
 }

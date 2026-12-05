@@ -10,6 +10,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -22,6 +25,9 @@ public final class MegumiEntity extends PathfinderMob {
     private UUID challenger,mahoraga;
     private int meleeCooldown,summonCooldown,sequence,executionTicks;
     private boolean legacy,guardsLoaded;
+    /** 式神挨打时上报的攻击者，主人按同一份仇恨还手；带 200 刻过期，避免永久记仇。 */
+    private static final int THREAT_TICKS=200;
+    private final Map<UUID,Long> sharedThreats=new HashMap<>();
     // 令牌随伏黑惠保存；卸载的式神仍占名额，换下来的旧实体重载后自动消散。
     private final CompoundTag guards=new CompoundTag();
     private void pruneGuards(){for(String key:new ArrayList<>(guards.getAllKeys()))if(guards.getCompound(key).getLong("End")<=level().getGameTime())guards.remove(key);}
@@ -40,15 +46,64 @@ public final class MegumiEntity extends PathfinderMob {
         if(level() instanceof ServerLevel l)for(Entity entity:l.getAllEntities())if(entity instanceof ShadowEntity s&&getUUID().equals(s.ownerId())&&s.kind()==kind)s.dissolve();
     }
     public MegumiEntity(EntityType<? extends PathfinderMob> type,Level level){super(type,level);setPersistenceRequired();}
-    @Override protected void registerGoals(){goalSelector.addGoal(0,new FloatGoal(this));}
+    @Override protected void registerGoals(){
+        goalSelector.addGoal(0,new FloatGoal(this));
+        // 未被挑战（刷怪蛋生成 / 剧情外）时按普通 NPC 索敌：主动接近并近战。
+        goalSelector.addGoal(2,new MeleeAttackGoal(this,1.15,true){
+            @Override public boolean canUse(){return MegumiEntity.this.phase()==0&&super.canUse();}
+            @Override public boolean canContinueToUse(){return MegumiEntity.this.phase()==0&&super.canContinueToUse();}
+        });
+        // 咒灵索敌(2)优先于挨打反击(3)：否则玩家一打就锁死在玩家身上，再也切不回咒灵。
+        targetSelector.addGoal(2,new NearestAttackableTargetGoal<>(this,LivingEntity.class,10,true,false,this::npcEnemy));
+        targetSelector.addGoal(3,new HurtByTargetGoal(this));
+    }
     @Override protected void defineSynchedData(){super.defineSynchedData();entityData.define(PHASE,0);entityData.define(CHANT,0);}
     public int phase(){return entityData.get(PHASE);}
     public boolean downed(){return phase()==3;}
     public boolean chanting(){return phase()==2||phase()==4;}
     public int chantTicks(){return entityData.get(CHANT);}
-    public void configure(ServerPlayer summoner){challenger=summoner.getUUID();getAttribute(Attributes.MAX_HEALTH).setBaseValue(TenShadowRules.megumiHealth(BalanceRules.modpackMode()));getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(BalanceRules.modpackMode()?240:12);setHealth(getMaxHealth());setCustomName(Component.literal("伏黑惠"));setNoAi(false);setInvulnerable(false);}
+    public void configure(ServerPlayer summoner){challenger=summoner.getUUID();configureStats();}
+    /** 按当前模式刷新生命/攻击与名牌；降灵和刷怪蛋都走这里（configure 需要非空挑战者，别传 null）。 */
+    public void configureStats(){getAttribute(Attributes.MAX_HEALTH).setBaseValue(TenShadowRules.megumiHealth(BalanceRules.modpackMode()));getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(BalanceRules.modpackMode()?240:12);setHealth(getMaxHealth());setCustomName(Component.literal("伏黑惠"));setNoAi(false);setInvulnerable(false);}
+    @Override public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor accessor,net.minecraft.world.DifficultyInstance difficulty,MobSpawnType reason,SpawnGroupData data,CompoundTag tag){
+        SpawnGroupData out=super.finalizeSpawn(accessor,difficulty,reason,data,tag);
+        // 刷怪蛋生成的没有挑战者，属性必须在这里按模式补一次，否则整合包模式只有 750 血。
+        if(phase()==0)configureStats();
+        return out;
+    }
     public ServerPlayer challenger(){return challenger==null||!(level() instanceof ServerLevel l)?null:l.getServer().getPlayerList().getPlayer(challenger);}
-    public boolean enemy(LivingEntity target){ServerPlayer p=challenger();return target!=null&&target.isAlive()&&!downed()&&(target==p||target instanceof ShadowEntity s&&p!=null&&s.ownedBy(p)||target.getLastHurtMob()==this);}
+    /** 主人与式神共用的敌我判定：当前目标、挑战者、挑战者式神、打过自己或自家式神的生物。 */
+    public boolean enemy(LivingEntity target){
+        if(target==null||!target.isAlive()||downed())return false;
+        if(target instanceof Player pl&&(pl.isCreative()||pl.isSpectator()))return false;
+        ServerPlayer p=challenger();
+        if(target==getTarget())return true;
+        // 挑战者只有在本体真正进入应战后才算敌人：phase 0 时降灵者站在旁边，不能被自家式神咬。
+        if(target==p)return phase()>0;
+        if(target instanceof ShadowEntity s&&p!=null&&s.ownedBy(p))return phase()>0;
+        if(target.getLastHurtMob()==this)return true;
+        return sharedThreat(target);
+    }
+    /** NPC 主动索敌：敌对咒灵，以及正在攻击自己或自家式神的生物；玩家不主动招惹，挨打才还手。 */
+    public boolean npcEnemy(LivingEntity target){
+        if(target==null||!target.isAlive()||target==this||downed())return false;
+        if(target instanceof ShadowEntity s&&getUUID().equals(s.ownerId()))return false;
+        if(!NpcBridge.canHit(this,target))return false;
+        return CurseHostility.curse(target)||sharedThreat(target)||target==getLastHurtByMob();
+    }
+    /** 式神挨打时上报攻击者，主人按同一份仇恨还手。 */
+    public void reportThreat(LivingEntity attacker){
+        if(attacker==null||attacker==this||downed()||level().isClientSide)return;
+        if(attacker instanceof ShadowEntity s&&getUUID().equals(s.ownerId()))return;
+        if(attacker instanceof MegumiEntity)return;
+        sharedThreats.put(attacker.getUUID(),level().getGameTime()+THREAT_TICKS);
+    }
+    private boolean sharedThreat(LivingEntity target){
+        Long until=sharedThreats.get(target.getUUID());
+        if(until==null)return false;
+        if(until<=level().getGameTime()){sharedThreats.remove(target.getUUID());return false;}
+        return true;
+    }
     private void start(ServerPlayer p){if(phase()!=0)return;challenger=p.getUUID();entityData.set(PHASE,1);setTarget(p);summonCooldown=20;p.sendSystemMessage(Component.literal("伏黑惠应战 · 生命降到5%时恢复至10%，随后吟唱召唤魔虚罗！"));}
     @Override protected InteractionResult mobInteract(Player player,InteractionHand hand){
         if(hand!=InteractionHand.MAIN_HAND)return InteractionResult.PASS;
@@ -77,6 +132,8 @@ public final class MegumiEntity extends PathfinderMob {
     @Override public void die(DamageSource source){
         if(level().isClientSide)return;
         if(source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)){super.die(source);return;}
+        // phase 0（刷怪蛋 NPC / 尚未被挑战）没有剧情护体：被岩浆、摔落或咒灵打死就正常死亡，不能白嫖魔虚罗。
+        if(phase()==0){super.die(source);return;}
         if(TenShadowRules.lethalMegumiPhase(phase())==2)beginChant();else down();
     }
     private void down(){setHealth(1);entityData.set(PHASE,3);entityData.set(CHANT,0);setNoAi(true);setInvulnerable(true);setTarget(null);navigation.stop();setDeltaMovement(Vec3.ZERO);bar.removeAllPlayers();clearSummons();ServerPlayer p=challenger();if(p!=null)p.sendSystemMessage(Component.literal("伏黑惠已经倒地 · 空手右键肉身完成受肉（需要先吃下宿傩记忆）"));}
@@ -85,7 +142,13 @@ public final class MegumiEntity extends PathfinderMob {
         super.tick();if(level().isClientSide)return;
         if(legacy){discard();return;}
         if(downed()){setDeltaMovement(Vec3.ZERO);return;}
-        if(phase()==0){CurseHostility.defend(this);return;}
+        if(phase()==0){
+            // 索敌交给 targetSelector（HurtByTargetGoal + NearestAttackableTargetGoal），这里只维护式神和仇恨表。
+            if(summonCooldown>0)summonCooldown--;
+            if(summonCooldown<=0){summonGuard();summonCooldown=guardMask()==0?40:Integer.bitCount(guardMask())<2?80:240;}
+            if(tickCount%100==0)sharedThreats.values().removeIf(until->until<=level().getGameTime());
+            return;
+        }
         if(TenShadowRules.megumiChant(phase(),getHealth(),getMaxHealth()))beginChant();
         ServerPlayer player=challenger();
         if(tickCount%20==0){
@@ -118,7 +181,7 @@ public final class MegumiEntity extends PathfinderMob {
         }
         if(!TenShadowRules.megumiCanAdd(guardMask(),kind))return;
         int n=kind==TenShadowRules.RABBIT?5:1;
-        for(int i=0;i<n;i++){ShadowEntity e=ShadowContent.SHIKIGAMI.get().create(level());if(e==null)return;e.configure(this,kind,false);Vec3 at=ShadowSystem.findSpace((ServerLevel)level(),e,position(),i);if(at!=null){e.moveTo(at.x,at.y,at.z,getYRot(),0);if(level().addFreshEntity(e)){enrollGuard(e);e.setTarget(challenger());e.emergeFrom(position());}}}
+        for(int i=0;i<n;i++){ShadowEntity e=ShadowContent.SHIKIGAMI.get().create(level());if(e==null)return;e.configure(this,kind,false);Vec3 at=ShadowSystem.findSpace((ServerLevel)level(),e,position(),i);if(at!=null){e.moveTo(at.x,at.y,at.z,getYRot(),0);if(level().addFreshEntity(e)){enrollGuard(e);e.setTarget(phase()>0?(getTarget()!=null?getTarget():challenger()):null);e.emergeFrom(position());}}}
     }
     private void summonMahoraga(ServerPlayer player){
         ServerLevel l=(ServerLevel)level();MahoragaEntity boss=VoidContent.MAHORAGA.get().create(l);if(boss==null)return;

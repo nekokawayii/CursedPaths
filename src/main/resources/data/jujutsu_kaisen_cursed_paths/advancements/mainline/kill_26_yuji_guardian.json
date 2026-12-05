@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_25_mahoraga",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:yuji_guardian_spawn_egg"
+    },
+    "title": {
+      "text": "#26 净土守护者",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#26 · MPI 6.8909 · HP 800000 · ATK 8",
+      "color": "gray"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:yuji_guardian"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

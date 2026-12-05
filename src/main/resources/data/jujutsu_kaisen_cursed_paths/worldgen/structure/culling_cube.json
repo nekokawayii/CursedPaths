@@ -1,6 +1,6 @@
 {
   "type": "minecraft:jigsaw",
-  "biomes": "#jujutsu_kaisen_cursed_paths:has_structure/land",
+  "biomes": "#jujutsu_kaisen_cursed_paths:has_structure/all_biomes",
   "step": "surface_structures",
   "spawn_overrides": {},
   "terrain_adaptation": "none",

@@ -22,6 +22,7 @@ public final class CastHands {
     private static final Map<Integer,Pose> poses=new HashMap<>();
     public static void clear(){poses.clear();}
     public static void receive(Network.Effect e){var l=Minecraft.getInstance().level;if(l!=null)poses.put(e.owner(),new Pose(e.kind(),(int)e.size(),l.getGameTime(),e.life()));}
+    static void hakari(int owner,int skill,int life){var l=Minecraft.getInstance().level;if(l!=null)poses.put(owner,new Pose(-1,skill,l.getGameTime(),life));}
     private static Pose active(int id){if(FinaleClient.active(id)||DismantleMotionClient.active(id)||DismantleMotionClient.simpleDomain(id)||MeleeComboClient.active(id))return null;var mc=Minecraft.getInstance();Pose pose=poses.get(id);if(mc.level==null||pose==null)return null;if(mc.level.getGameTime()-pose.start>=pose.life){poses.remove(id);return null;}return pose;}
     public static boolean hasPose(int id){return active(id)!=null;}
     /** 领域结印姿态还在吗（御厨子 kind=70/size=5、无量空处 kind=71/size=7）：本地玩家据此锁住左键空挥/攻击。 */
@@ -36,7 +37,18 @@ public final class CastHands {
     /** 统一交给动作绘制链，不再隐藏原模型手臂后指望 Post 事件恢复。 */
     public static boolean apply(PlayerModel<AbstractClientPlayer> m,int id){
         Pose pose=active(id);if(pose==null)return false;
-        if(BloodRules.skill(pose.skill)){
+        if(pose.kind==-1){
+            double t=(Minecraft.getInstance().level.getGameTime()-pose.start)/(double)pose.life;
+            switch(pose.skill){
+                case 3001 -> {m.rightArm.xRot=-1.6f;m.rightArm.yRot=-.12f;m.leftArm.xRot=-.68f;m.body.yRot=-.26f;}
+                case 3003 -> {m.leftArm.xRot=m.rightArm.xRot=-1.55f;m.leftArm.yRot=.14f;m.rightArm.yRot=-.14f;}
+                case 3004 -> {m.rightArm.xRot=-.75f-(float)Math.sin(Math.PI*Math.min(1,t*1.8))*1.7f;}
+                case 3005 -> {m.rightArm.xRot=-1.9f+(float)Math.min(1,t*2.8)*1.35f;m.rightArm.zRot=.47f;}
+                case 3011 -> {m.leftArm.xRot=m.rightArm.xRot=-2.55f+(float)t*2.45f;m.body.xRot=(float)t*.58f;}
+                default -> { }
+            }
+        }
+        else if(BloodRules.skill(pose.skill)){
             double age=Minecraft.getInstance().level.getGameTime()-pose.start;float weight=(float)Math.sin(Math.min(1,age/Math.max(1,pose.life))*Math.PI);
             switch(pose.skill){
                 case BloodRules.DEATH_STAR -> {float push=pose.life<=10?1:0;m.leftArm.xRot=m.rightArm.xRot=-1.25f-push*.35f;m.leftArm.yRot=.5f-push*.3f;m.rightArm.yRot=-.5f+push*.3f;}
@@ -64,8 +76,20 @@ public final class CastHands {
         for(int side:new int[]{-1,1}){
             if(BloodRules.skill(pose.skill)&&(pose.skill==BloodRules.BIND||pose.skill==BloodRules.THORNS||pose.skill==BloodRules.CANAL)&&side<0)continue;
             if(pose.kind==71&&side<0)continue;   // 无量空处是单手印：只渲染右手
+            if(pose.kind==-1&&side<0&&(pose.skill==3001||pose.skill==3004||pose.skill==3005))continue;
             ps.pushPose();
-            if(pose.kind==71){
+            if(pose.kind==-1){
+                switch(pose.skill){
+                    case 3001 -> ps.translate(.28,-.50,-.45-Math.sin(draw*Math.PI)*.33);
+                    case 3003 -> ps.translate(side*.32,-.49,-.71-.25*Math.sin(draw*Math.PI));
+                    case 3004 -> ps.translate(.32,-.60+.30*Math.sin(draw*Math.PI),-.69);
+                    case 3005 -> ps.translate(.53,-.20-draw*.46,-.62);
+                    case 3011 -> ps.translate(side*.28,-.18-draw*.67,-.69);
+                    default -> { }
+                }
+                ps.mulPose(Axis.YP.rotationDegrees(side*-12));
+                ps.mulPose(Axis.XP.rotationDegrees(-68));
+            }else if(pose.kind==71){
                 // 第一人称单手竖印：右手抬到屏幕正中央（x 先把右臂枢轴的 -5/16 偏移抵消掉），几乎不旋转、只轻微前倾
                 // y 由 -0.5 下调到 -0.72（用户反馈"手往下一点"）：只动这一处平移，角度与第三人称一律不动
                 ps.translate(0.375,-0.72,-0.55);

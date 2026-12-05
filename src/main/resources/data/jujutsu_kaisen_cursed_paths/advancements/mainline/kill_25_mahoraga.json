@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_24_megumi",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:mahoraga_spawn_egg"
+    },
+    "title": {
+      "text": "#25 魔虚罗",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#25 · MPI 6.0012 · HP 180000 · ATK 30",
+      "color": "gray"
+    },
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:mahoraga"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

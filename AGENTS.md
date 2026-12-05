@@ -106,7 +106,8 @@ git checkout main; git merge --ff-only jogo; git push origin main; git checkout 
 - **两套伤害/施法/特效通道**：改全局效果前先确认目标角色走的是哪条。
 - 新角色 = `character/<id>/` 四件套 + `CharacterRegistry.register` + `GeneratedMod` 里 `registerEffect` + `Client.receive` 号段分派。
 - 自绘着色器：`RegisterShadersEvent` 用 `modBus.addListener(类::shaders)`（方法引用）；手工注册的类**不要**再加 `@Mod.EventBusSubscriber`（会重复注册）。
-- **清理/移出版本控制后必须跑一次构建**：未跟踪的本地必需文件（`build.gradle`、`libs/`）被误删过两次。
+- **客户端类一旦不用注解，就必须在 `ClientBootstrap` 里手动接线**：r463 把 50 个客户端类的 `@Mod.EventBusSubscriber` 拆掉只补了 1 个，结果约 40 个 `@SubscribeEvent` 静默失效，玩家侧表现是「所有贴图特效消失、只剩 Photon 粒子云」（r469 修）。症状极具迷惑性：编译过、启动正常、日志干净。**加/删客户端订阅者后跑 `./gradlew checkClientWiring`**（工具在 `tools/CheckClientWiring.java`，`build` 已挂上）；注意 `@SubscribeEvent` 写在内部类（`X.Registration` / `X.Setup`）时，只注册外部类挂不上，要注册内部类。
+- **清理/移出版本控制后必须跑一次构建**：未跟踪的本地必需文件（`build.gradle`、`libs/`、`tools/Check*.java` 这类断言工具）被误删过多次；`tools/` 不进版本控制，删之前先留档。
 - 字符串判重用**完整调用形态**或逐行比对，别用裸关键词（会被注释误命中）。
 
 ## 5. 交付时必须说清
@@ -114,7 +115,7 @@ git checkout main; git merge --ff-only jogo; git push origin main; git checkout 
 - 逐条对应：用户提的每一点改了什么、在哪个文件
 - 常量表：涉及数值的改动列「原名 / 原值 / 新值」
 - **请验清单**：玩家在游戏里怎么验、看什么现象
-- **不得声称已实机验证**——只能声明「编译/打包通过」；`runClient` 因 Photon mixin 在开发环境崩溃，无法自检
+- **实机验证用 `runClient`**：`./gradlew runClient --console=plain --offline "-Dnet.minecraftforge.gradle.check.certs=false"`，约 2 分钟到主菜单，可进世界验结构生成 / 渲染 / HUD / 指令 / `/locate`（2026-11-22 起旧的 Photon mixin 崩溃已修复，`runclient19.log` 为证）。仍要如实区分「实跑验过」与「只是编译通过」，别把没跑的功能写成已验证
 
 ## 6. 更新日志维护速查
 

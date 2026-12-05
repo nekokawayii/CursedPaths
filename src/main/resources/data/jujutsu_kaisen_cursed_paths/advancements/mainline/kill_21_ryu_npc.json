@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_20_kashimo_npc",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:ryu_npc_spawn_egg"
+    },
+    "title": {
+      "text": "#21 石流龙",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#21 · MPI 5.4577 · HP 21000 · ATK 7",
+      "color": "gray"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:ryu_npc"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}

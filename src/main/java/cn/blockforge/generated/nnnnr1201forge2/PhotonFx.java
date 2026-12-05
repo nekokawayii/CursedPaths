@@ -122,6 +122,7 @@ public final class PhotonFx {
     private static void render(Object config,int mode,String texture,int bloom,boolean additive)throws Exception{
         if(mode==MODE_VERTICAL)tryCall(field(config,"renderer"),"setRenderMode",enumOf(ROOT+"gameobject.emitter.data.RendererSetting$Particle$Mode","Vertical"));
         if(bloom!=0){Object r=field(config,"renderer");tryCall(r,"setBloomEffect",true);tryCall(r,"setBloomColor",bloom);}
+        // config.material 是 MaterialSetting（包装类），它才有 setMaterial(IMaterial)；不是 IMaterial 接口本身。
         Object material=field(config,"material");
         tryCall(material,"setMaterial",type("gameobject.emitter.data.material.TextureMaterial").getConstructor(ResourceLocation.class).newInstance(new ResourceLocation("jujutsu_kaisen_cursed_paths",texture)));
         Object blend=call(material,"getBlendMode");

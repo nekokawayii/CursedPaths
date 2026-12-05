@@ -24,7 +24,7 @@ public final class MainlineWheel {
             g.drawCenteredString(font,Mainline.NAMES[UNLOCK[i]],b.x()+b.width()/2,b.y()+5,known?0xFFE3F3FF:0xFF989BA2);
             g.drawCenteredString(font,known?i==3?"10格蓝圈 10秒":i==2?"15格球壳 10秒":"松开轮盘键使用":"L 进度中解锁",b.x()+b.width()/2,b.y()+20,0xFFACC7D8);
         }
-        g.drawCenteredString(font,"简易领域 "+MainlineState.simple+"/15  ·  领域展开 "+MainlineState.domain+"/10",w/2,h-54,0xFFAAC7DF);
+        g.drawCenteredString(font,"简易领域 "+MainlineState.simple+"/15  ·  领域展开 "+MainlineState.domain+"/10  ·  L 成就/击败路线",w/2,h-54,0xFFAAC7DF);
     }
     private MainlineWheel() { }
 }

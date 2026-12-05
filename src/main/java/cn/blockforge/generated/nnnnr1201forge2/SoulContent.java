@@ -50,8 +50,10 @@ public final class SoulContent {
         }
     });
     public static final RegistryObject<Item> EGG=Content.ITEMS.register("yuji_spawn_egg",()->new net.minecraftforge.common.ForgeSpawnEggItem(YUJI,0x171d33,0xda8a8a,new Item.Properties()));
+    /** 伏黑惠刷怪蛋：生成中立 NPC，不吃挑战者剧情，可直接当队友用。 */
+    public static final RegistryObject<Item> MEGUMI_EGG=Content.ITEMS.register("megumi_spawn_egg",()->new net.minecraftforge.common.ForgeSpawnEggItem(MEGUMI,0x1a1e2b,0x6e5aa8,new Item.Properties()));
     public static final RegistryObject<Item> GATE_ITEM=Content.ITEMS.register("soul_gate",()->new BlockItem(GATE.get(),new Item.Properties().rarity(Rarity.EPIC)));
-    public static void init(IEventBus bus){GENERATORS.register(bus);bus.addListener(SoulContent::attributes);}
+    public static void init(IEventBus bus){GENERATORS.register(bus);bus.addListener(SoulContent::attributes);bus.addListener(SoulContent::tabs);}
     private static void attributes(EntityAttributeCreationEvent event){event.put(MEGUMI.get(),Mob.createMobAttributes().add(Attributes.MAX_HEALTH,750).add(Attributes.MOVEMENT_SPEED,.33).add(Attributes.ATTACK_DAMAGE,12).add(Attributes.FOLLOW_RANGE,64).add(Attributes.ARMOR,8).build());event.put(GUARDIAN.get(),Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,800000).add(Attributes.ARMOR,80).add(Attributes.MOVEMENT_SPEED,0.42).add(Attributes.ATTACK_DAMAGE,8).add(Attributes.FOLLOW_RANGE,128).add(Attributes.KNOCKBACK_RESISTANCE,1).build());event.put(YUJI.get(),Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,30000).add(Attributes.MOVEMENT_SPEED,0.34).add(Attributes.ATTACK_DAMAGE,5).add(Attributes.FOLLOW_RANGE,96).add(Attributes.KNOCKBACK_RESISTANCE,0.8).build());}
-    private static void tabs(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event){if(event.getTabKey()==CreativeModeTabs.COMBAT){event.accept(EGG.get());event.accept(GATE_ITEM.get());}}
+    private static void tabs(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event){if(event.getTabKey()==CreativeModeTabs.COMBAT){event.accept(MEGUMI_EGG.get());event.accept(EGG.get());event.accept(GATE_ITEM.get());}}
 }

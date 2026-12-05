@@ -76,12 +76,13 @@ public final class CharacterWheel extends Screen {
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
         if(definition==null)return;hover(mx,my);int cx=width/2,cy=height/2,r=radius(),inner=inner();
         var style=definition.config().wheel();
+        boolean domainSealed=KurisuDomainRender.sealedLocal();
         g.fill(0,0,width,height,style.background());
         for(int y=-r;y<=r;y++){
             int start=0,last=-1;
             for(int x=-r;x<=r+1;x++){
                 int s=x<=r&&x*x+y*y<=r*r&&x*x+y*y>=inner*inner?skillAt(x,y):-1;
-                if(s!=last){if(last>=0)g.fill(cx+start,cy+y,cx+x,cy+y+1,!CharacterClient.allows(last)?style.locked():last==current?style.selected():style.idle());start=x;last=s;}
+                if(s!=last){if(last>=0)g.fill(cx+start,cy+y,cx+x,cy+y+1,domainSealed?0xAA303030:!CharacterClient.allows(last)?style.locked():last==current?style.selected():style.idle());start=x;last=s;}
             }
         }
         int count=CharacterClient.skills().size();
@@ -93,14 +94,18 @@ public final class CharacterWheel extends Screen {
             double angle=-Math.PI/2+index*Math.PI*2/n;
             int skill=CharacterClient.skills().get(i),x=cx+(int)(Math.cos(angle)*rr),y=cy+(int)(Math.sin(angle)*rr);
             String label=CharacterClient.label(skill);
-            int textColor=CharacterClient.allows(skill)?CharacterClient.skillColor(skill):0xFF9299A5;
+            int textColor=domainSealed?0xFF787878:CharacterClient.allows(skill)?CharacterClient.skillColor(skill):0xFF9299A5;
             float scale=Math.min(1f,r/135f);g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(scale,scale,1);
             var lines=font.split(Component.literal(label),42);int yy=lines.size()>1?-10:-4;
             for(int line=0;line<Math.min(2,lines.size());line++){var text=lines.get(line);g.drawString(font,text,-font.width(text)/2,yy+line*11,textColor);}
             g.pose().popPose();
         }
-        g.drawCenteredString(font,kashimo()||jogo()?"极之番":star()?"极之番":style.title().isBlank()?definition.name():style.title(),cx,cy-14,definition.color());
-        g.drawCenteredString(font,kashimo()?"幻兽·琥珀":jogo()?"陨":star()?"死胎星":style.subtitle().isBlank()?definition.technique():style.subtitle(),cx,cy+1,(kashimo()||jogo())?(ultHover?0xFFFFFFFF:style.text()):starHover?0xFFFFBAC9:style.text());
+        if(domainSealed){
+            g.drawCenteredString(font,"封印",cx,cy-4,0xFFE0E0E0);
+        }else{
+            g.drawCenteredString(font,kashimo()||jogo()?"极之番":star()?"极之番":style.title().isBlank()?definition.name():style.title(),cx,cy-14,definition.color());
+            g.drawCenteredString(font,kashimo()?"幻兽·琥珀":jogo()?"陨":star()?"死胎星":style.subtitle().isBlank()?definition.technique():style.subtitle(),cx,cy+1,(kashimo()||jogo())?(ultHover?0xFFFFFFFF:style.text()):starHover?0xFFFFBAC9:style.text());
+        }
         if(kashimo())g.drawCenteredString(font,ultHover?"满咒力释放终奥 · 生命低于30%自动触发":"轮盘中心：幻兽·琥珀",cx,cy+14,ultHover?0xFFBFF4FF:0xFF7FA8BC);
         if(jogo())g.drawCenteredString(font,ultHover?"满咒力释放 · 原地砸落 · 站在陨石上":"轮盘中心：极之番·陨",cx,cy+14,ultHover?0xFFFFD2B0:0xFFB08060);
         if(star()&&DeathStarClient.anemic())g.drawCenteredString(font,"贫血禁用",cx,cy+14,0xFFFF7480);

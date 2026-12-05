@@ -1,0 +1,41 @@
+{
+  "parent": "jujutsu_kaisen_cursed_paths:mainline/kill_17_naoya_npc",
+  "display": {
+    "icon": {
+      "item": "jujutsu_kaisen_cursed_paths:higuruma_npc_spawn_egg"
+    },
+    "title": {
+      "text": "#18 日车宽见",
+      "color": "yellow"
+    },
+    "description": {
+      "text": "#18 · MPI 5.1864 · HP 27000 · ATK 7",
+      "color": "gray"
+    },
+    "frame": "goal",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "kill": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "jujutsu_kaisen_cursed_paths:higuruma_npc"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "kill"
+    ]
+  ]
+}
