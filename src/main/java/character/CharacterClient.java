@@ -20,6 +20,9 @@ public final class CharacterClient {
     public static void install() {
         CharacterPackets.openReceiver=()->Minecraft.getInstance().setScreen(new CharacterSelectionScreen());
         CharacterPackets.receiver=CharacterClient::receive;
+        character.gojo.InfinityClient.install();
+        character.gojo.GojoFourSkillsClient.install();
+        character.megumi.MegumiFxClient.install();
     }
     public static CharacterDefinition selected() { return CharacterRegistry.get(state.id()); }
     /**
@@ -75,20 +78,14 @@ public final class CharacterClient {
             if(mc.screen instanceof SkillWheel||mc.screen instanceof CharacterWheel||mc.screen instanceof CharacterSelectionScreen)mc.setScreen(null);
         }
     }
-    public static void clear() { state=new CharacterPackets.State("",0,100,0,false,new int[0]);copies=new int[0];skillsCache=null;world=null;physicalHeld=false; }
+    public static void clear() { state=new CharacterPackets.State("",0,100,0,false,new int[0]);copies=new int[0];skillsCache=null;world=null;physicalHeld=false;character.gojo.InfinityClient.clear();character.gojo.GojoFourSkillsClient.clear();character.megumi.MegumiFxClient.clear(); }
     private static long tenShadowsOpenedAt = -100;
 
     public static void tick() {
         var mc=Minecraft.getInstance();if(world!=mc.level){clear();world=mc.level;}
         boolean down=ClientInput.held(Client.CAST);
-        // 伏黑惠：释放键直接在本地打开十影界面（不依赖服务端回包，避免只闪一下）
-        if (tenShadows() && down && !physicalHeld && mc.player != null && mc.player.isAlive()
-            && mc.screen == null) {
-            com.mojang.logging.LogUtils.getLogger().info("[十影] 本地打开十影界面（边沿）");
-            mc.setScreen(new cn.blockforge.generated.nnnnr1201forge2.TenShadowsScreen());
-            physicalHeld = true;
-            return;
-        }
+        // 伏黑惠现在拥有完整的十影实战轮盘（含目录格、5 招主动影法术与领域展开），不再强行拦截 R 键；
+        // 目录界面可经轮盘首格按 R 或绑定 ShadowClient.OPEN 快捷键随时打开。
         if(toji()&&down&&!physicalHeld&&mc.player!=null&&mc.player.isAlive()&&!mc.player.isSpectator()&&mc.screen==null&&mc.isWindowActive()&&mc.mouseHandler.isMouseGrabbed()) {
             int kind=mc.options.keyShift.isDown()?1:mc.options.keyJump.isDown()?2:0;
             Network.CHANNEL.sendToServer(new CharacterPackets.Physical(kind));
@@ -109,7 +106,6 @@ public final class CharacterClient {
     public static void openWheel() {
         var mc=Minecraft.getInstance();
         if(toji())return;
-        if(tenShadows()){if(!(mc.screen instanceof cn.blockforge.generated.nnnnr1201forge2.TenShadowsScreen))mc.setScreen(new cn.blockforge.generated.nnnnr1201forge2.TenShadowsScreen());return;}
         mc.setScreen(customWheel()?new CharacterWheel():new SkillWheel());
     }
     public static int rank() { return state.rank(); }

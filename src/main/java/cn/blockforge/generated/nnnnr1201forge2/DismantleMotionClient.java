@@ -188,6 +188,7 @@ public final class DismantleMotionClient {
             addLayer(new net.minecraft.client.renderer.entity.layers.ItemInHandLayer<>(this,context.getItemInHandRenderer()));
             addLayer(new net.minecraft.client.renderer.entity.layers.CapeLayer(this));
             addLayer(new MeleeWindClient.Layer(this));
+            addLayer(new CastHands.ExtraDomainArmsLayer(this));
         }
         /** 不再调用 super.render：它会再次派发可取消事件，导致已经接到动作也可能整个人被吞。 */
         @Override public void render(AbstractClientPlayer p,float yaw,float partial,PoseStack ps,net.minecraft.client.renderer.MultiBufferSource buffers,int light){
@@ -214,7 +215,10 @@ public final class DismantleMotionClient {
                 if(MeleeComboClient.active(p.getId())){
                     var pose=MeleeComboClient.pose(p.getId(),partial);
                     ps.translate(0,.9-pose.sink(),0);ps.mulPose(Axis.ZP.rotationDegrees((float)pose.lean()));ps.translate(0,-.9,0);
-                }else if(!simpleDomain(p.getId())&&!CastHands.hasPose(p.getId())){
+                }else if(CastHands.hasPose(p.getId())){
+                    float sink=CastHands.sinkOffset(p.getId());
+                    if(sink>0f)ps.translate(0,-sink,0);
+                }else if(!simpleDomain(p.getId())){
                     var frame=MotionFallbackClient.sample(p.getId(),partial);
                     if(frame!=null){ps.translate(0,.9-frame.pose().sink(),0);ps.mulPose(Axis.XP.rotationDegrees((float)frame.flip()));
                         ps.mulPose(Axis.YP.rotationDegrees((float)frame.spin()));ps.mulPose(Axis.ZP.rotationDegrees((float)frame.roll()));ps.translate(0,-.9,0);}

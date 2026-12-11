@@ -1,0 +1,25 @@
+{
+ "name": "toji_combo_6a",
+ "author": "jujutsu_kaisen_cursed_paths",
+ "description": "Toji 6-stage soulslike normal attack sequence ending with colossal overhead cleave",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 30,
+  "stopTick": 30,
+  "isLoop": false,
+  "returnTick": 0,
+  "nsfw": false,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   { "tick": 0, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } },
+   { "tick": 3, "body": { "x": 28, "y": 54, "z": 14 }, "leftArm": { "x": -24, "y": 10, "z": -16 }, "rightArm": { "x": 58, "y": 20, "z": 20 } },
+   { "tick": 7, "body": { "x": 30, "y": -64, "z": -16 }, "leftArm": { "x": -116, "y": -20, "z": -24 }, "rightArm": { "x": -32, "y": 12, "z": 18 } },
+   { "tick": 12, "body": { "x": 36, "y": 24, "z": 8 }, "leftArm": { "x": -118, "y": 0, "z": -28 }, "rightArm": { "x": -118, "y": 0, "z": 28 } },
+   { "tick": 18, "body": { "x": -22, "y": 48, "z": 12 }, "leftArm": { "x": -88, "y": -10, "z": -28 }, "rightArm": { "x": -158, "y": 18, "z": 32 } },
+   { "tick": 22, "body": { "x": 28, "y": -64, "z": -18 }, "leftArm": { "x": -166, "y": -14, "z": -24 }, "rightArm": { "x": -170, "y": 14, "z": 24 } },
+   { "tick": 25, "body": { "x": 48, "y": 72, "z": 20 }, "leftArm": { "x": 42, "y": 18, "z": -30 }, "rightArm": { "x": 58, "y": -20, "z": 34 } },
+   { "tick": 30, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } }
+  ]
+ }
+}

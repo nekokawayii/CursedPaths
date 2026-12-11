@@ -18,9 +18,9 @@ public final class GojoFx {
     private static final Map<String,Long> throttled=new HashMap<>();
     /** 记录发射器真正的创建时刻：Photon 的 lifetime 到期后不会自己续命。 */
     private static long time;
-    public static void clear(){for(Entry e:active.values())PhotonFx.stop(e.handle());active.clear();throttled.clear();time=0;GojoVoidClient.close();GojoBlastClient.clear();GojoBeamClient.clear();GojoTrailClient.clear();GojoOpticsClient.clear();}
+    public static void clear(){for(Entry e:active.values())PhotonFx.stop(e.handle());active.clear();throttled.clear();time=0;GojoVoidClient.close();GojoBlastClient.clear();GojoBeamClient.clear();GojoTrailClient.clear();GojoOpticsClient.clear();character.gojo.GojoFourSkillsClient.clear();}
     public static void tick(){
-        time++;GojoVoidClient.tick();GojoBlastClient.tick();GojoBeamClient.tick();GojoTrailClient.tick();GojoOpticsClient.tick();
+        time++;GojoVoidClient.tick();GojoBlastClient.tick();GojoBeamClient.tick();GojoTrailClient.tick();GojoOpticsClient.tick();character.gojo.GojoFourSkillsClient.tick();
         active.values().removeIf(e->{
             if(e.sticky()&&time<e.end())return false;
             if(time>=e.end()){PhotonFx.stop(e.handle());return true;}
@@ -75,6 +75,11 @@ public final class GojoFx {
             return;
         }
         if(e.kind()==DOMAIN_CLOSE){drop("domain");GojoVoidClient.close();return;}
+        // r487：「苍」「赫」「茈」「无限制茈」四技重做 —— 走独立 3D GLSL 着色器、动态粒子与同步音效管线（不依赖 Photon 也不叠旧重影）
+        if(character.gojo.GojoFourSkillsClient.handles(e.kind())){
+            character.gojo.GojoFourSkillsClient.receive(e);
+            return;
+        }
         // 宇宙大爆炸走模组自己的顶点通路（GojoBlastClient），**不依赖 Photon**：
         // 必须在 ready() 门槛之前处理，否则没装 Photon 的客户端就只剩一声响。
         if(e.kind()==BIG_BANG){

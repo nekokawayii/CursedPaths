@@ -1,0 +1,22 @@
+{
+ "name": "toji_feint_step",
+ "author": "jujutsu_kaisen_cursed_paths",
+ "description": "Toji feint heavy windup canceled into fast sidestep snap slash",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 18,
+  "stopTick": 18,
+  "isLoop": false,
+  "returnTick": 0,
+  "nsfw": false,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   { "tick": 0, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } },
+   { "tick": 5, "body": { "x": 20, "y": -42, "z": -12 }, "leftArm": { "x": -64, "y": -10, "z": -16 }, "rightArm": { "x": -154, "y": -18, "z": 18 } },
+   { "tick": 7, "body": { "x": 26, "y": 78, "z": 24 }, "leftArm": { "x": -36, "y": 18, "z": -24 }, "rightArm": { "x": 42, "y": 24, "z": 24 } },
+   { "tick": 10, "body": { "x": 24, "y": 95, "z": 10 }, "leftArm": { "x": -38, "y": 14, "z": -16 }, "rightArm": { "x": -118, "y": -20, "z": 18 } },
+   { "tick": 18, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } }
+  ]
+ }
+}

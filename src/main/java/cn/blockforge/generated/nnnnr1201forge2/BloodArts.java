@@ -77,7 +77,7 @@ public final class BloodArts {
     }
     private static State state(ServerPlayer p){State s=states.get(p.getUUID());if(s==null||s.p!=p||s.level!=p.level()){if(s!=null)clear(s);s=new State(p);states.put(p.getUUID(),s);}return s;}
     private static boolean valid(ServerPlayer p,ServerLevel level){return p!=null&&p.isAlive()&&!p.isRemoved()&&(p instanceof MaidBridge.Actor||!p.hasDisconnected())&&p.level()==level&&MaidBridge.body(p).level()==level;}
-    private static boolean usable(ServerPlayer p){return valid(p,p.serverLevel())&&unlocked(p)&&TechniqueInput.allowed(p)&&!Skills.sealing(p)&&!SixfoldFinale.active(p)&&!DomainClash.active(p)&&!DismantleMotion.active(p)&&!TenShadows.locked(p)&&!ObserverRitual.active(p)&&!FurnaceMax.active(p)&&!CombatExpansion.chanting(p);}
+    private static boolean usable(ServerPlayer p){return valid(p,p.serverLevel())&&unlocked(p)&&TechniqueInput.allowed(p)&&!Skills.sealing(p)&&!character.domain.DomainSealManager.sealing(p)&&!SixfoldFinale.active(p)&&!DomainClash.active(p)&&!DismantleMotion.active(p)&&!TenShadows.locked(p)&&!ObserverRitual.active(p)&&!FurnaceMax.active(p)&&!CombatExpansion.chanting(p);}
     public static boolean armored(LivingEntity target){State s=states.get(target.getUUID());return s!=null&&s.shield>0&&s.shieldEnd>s.level.getGameTime();}
     public static void input(ServerPlayer p,TechniqueInput.Input in){
         // NPC / 女仆的假玩家不要开「玩家版 100 格胎海」：那会把整片区域罩住、还会锁传送，
@@ -94,6 +94,12 @@ public final class BloodArts {
             if(in.phase()==2){if(s.charge>=0){boolean ready=now-s.charge>=BloodRules.CHARGE_TICKS&&usable(p);cancelCharge(s);if(ready){s.charges=1+rank(p);s.compressed=now+600;fx(p,FX_READY,p.getEyePosition(),p.getLookAngle(),1,40,0);tell(p,"百敛完成：下一发穿血或超新星伤害与穿透翻倍");echo(p,s,BloodRules.COMPRESS,false);}else tell(p,"百敛未蓄满，强化没有生成");}return;}
         }else if(in.phase()!=0)return;
         if(in.phase()!=0)return;
+        if(character.domain.DomainSealManager.sealing(p)){
+            if(in.skill()==BloodRules.DOMAIN&&character.domain.DomainSealManager.sealingSkill(p,BloodRules.DOMAIN))
+                character.domain.DomainSealManager.cancel(p,"再次按下释放键");
+            else tell(p,"领域结印中：无法施放其他赤血操术，再按领域键取消");
+            return;
+        }
         if(s.charge>=0){if(in.skill()!=BloodRules.COMPRESS)cancelCharge(s);else return;}
         if(in.skill()==BloodRules.DOMAIN&&BloodDomain.active(p)){BloodDomain.close(p);return;}
         if(!usable(p)){tell(p,"赤血操术尚未解锁，或当前不能施术");return;}
@@ -115,6 +121,11 @@ public final class BloodArts {
         if(in.skill()==BloodRules.COMPRESS){s.charge=now;s.heartbeat=now;attributes(s);pose(p,BloodRules.COMPRESS,60);return;}
         boolean empowered=(in.skill()==BloodRules.PIERCE||in.skill()==BloodRules.NOVA)&&s.compressed>now;
         if(empowered&&--s.charges<=0)s.compressed=0;
+        if(in.skill()==BloodRules.DOMAIN){
+            character.domain.DomainSealManager.start(p,BloodRules.DOMAIN,character.domain.DomainSealManager.CODE_BLOOD,
+                ()->BloodDomain.open(p,p.position(),false));
+            return;
+        }
         pose(p,in.skill(),16);execute(p,s,in.skill(),p.getEyePosition(),p.getLookAngle(),empowered,false);echo(p,s,in.skill(),empowered);
     }
     private static void echo(ServerPlayer p,State s,int skill,boolean empowered){

@@ -14,6 +14,14 @@ public final class SorcererNpcRenderer extends MobRenderer<SorcererNpcEntity,Pla
         addLayer(new ItemInHandLayer<>(this,context.getItemInHandRenderer()));
     }
     private static final class NpcModel extends PlayerModel<SorcererNpcEntity> {
+        private static final class TojiBlend {
+            int combo;
+            long startedAt;
+            MotionFallbackClient.Frame from;
+            MotionFallbackClient.Frame last;
+        }
+        private static final java.util.Map<Integer, TojiBlend> TOJI_BLENDS = new java.util.WeakHashMap<>();
+
         NpcModel(net.minecraft.client.model.geom.ModelPart root){super(root,false);}
         @Override public void setupAnim(SorcererNpcEntity entity,float swing,float amount,float age,float yaw,float pitch){
             rightArm.yScale=rightSleeve.yScale=1;leftArm.yScale=leftSleeve.yScale=1;body.xScale=body.zScale=body.yScale=1;
@@ -33,10 +41,24 @@ public final class SorcererNpcRenderer extends MobRenderer<SorcererNpcEntity,Pla
             }
             if(!"toji".equals(entity.characterId()))return;
             var data=entity.getPersistentData();int combo=data.getInt("TojiVisualCombo");if(combo<=0)return;
-            double elapsed=entity.level().getGameTime()-data.getLong("TojiVisualAt")+(age-entity.tickCount);
-            var frame=MotionFallbackClient.sampleDefinition("jujutsu_kaisen_cursed_paths:toji_c"+combo,elapsed);if(frame==null)return;
+            long startedAt=data.getLong("TojiVisualAt");
+            double elapsed=entity.level().getGameTime()-startedAt+(age-entity.tickCount);
+            var raw=MotionFallbackClient.sampleDefinition(TojiActions.clipName(combo),elapsed);
+            if(raw==null){TOJI_BLENDS.remove(entity.getId());return;}
+            TojiBlend blend=TOJI_BLENDS.computeIfAbsent(entity.getId(),k->new TojiBlend());
+            if(blend.combo!=combo||blend.startedAt!=startedAt){
+                blend.from=blend.last;
+                blend.combo=combo;
+                blend.startedAt=startedAt;
+            }
+            var frame=(blend.from!=null&&elapsed<3.2)?blend.from.blendTo(raw,elapsed/3.2):raw;
+            blend.last=frame;
             var pose=frame.pose();
-            body.xRot=rad(pose.body());head.xRot+=rad(pose.head());
+            body.xRot=rad(pose.body());
+            double normSpin=((frame.spin()%360.0)+540.0)%360.0-180.0;
+            body.yRot=rad(Math.max(-55,Math.min(55,normSpin*0.55)));
+            body.zRot=rad(Math.max(-22,Math.min(22,frame.roll()*0.6)));
+            head.xRot+=rad(pose.head());
             leftArm.xRot=rad(pose.leftArm());rightArm.xRot=rad(pose.rightArm());
             leftArm.zRot=rad(-pose.spread());rightArm.zRot=rad(pose.spread());
             leftLeg.xRot=rad(pose.leftLeg());rightLeg.xRot=rad(pose.rightLeg());

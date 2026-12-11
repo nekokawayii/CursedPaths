@@ -1,0 +1,22 @@
+{
+ "name": "toji_fast_slash",
+ "author": "jujutsu_kaisen_cursed_paths",
+ "description": "Toji fast tempo slash combo",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 14,
+  "stopTick": 14,
+  "isLoop": false,
+  "returnTick": 0,
+  "nsfw": false,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   { "tick": 0, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } },
+   { "tick": 2, "body": { "x": 22, "y": 42, "z": 10 }, "leftArm": { "x": -38, "y": 0, "z": -16 }, "rightArm": { "x": -115, "y": -25, "z": 24 } },
+   { "tick": 5, "body": { "x": 18, "y": -44, "z": -12 }, "leftArm": { "x": -102, "y": 20, "z": -24 }, "rightArm": { "x": 54, "y": 15, "z": 18 } },
+   { "tick": 9, "body": { "x": 14, "y": -32, "z": -6 }, "leftArm": { "x": -82, "y": 10, "z": -16 }, "rightArm": { "x": 38, "y": 8, "z": 12 } },
+   { "tick": 14, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } }
+  ]
+ }
+}

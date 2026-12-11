@@ -24,6 +24,18 @@ public final class GojoBranchCombat {
     /** 苍·环绕：围绕施术者半径 30 格高速旋转的巨大苍球。 */
     private record Orbit(LivingEntity owner, ServerLevel level, long end, double angle) { }
     private static final List<Orbit> ORBITS = new ArrayList<>();
+    /** 赫·爆裂可调参数：蓄力 1 秒（20 刻）、前方 45 格、半角 35°（总张角 70°）、伤害 35、强斥力击飞 4.5、允许破坏方块。 */
+    public static final int BURST_CHARGE_TICKS = 20;
+    public static final double BURST_RANGE = 45.0;
+    public static final double BURST_HALF_ANGLE_DEG = 35.0;
+    public static final float BURST_DAMAGE = 35.0f;
+    public static final double BURST_KNOCKBACK = 4.5;
+    public static final double BURST_KNOCKBACK_UP = 1.15;
+    public static final boolean BURST_DESTROY_BLOCKS = true;
+
+    private record RedBurstCharge(ServerPlayer owner, ServerLevel level, long startAt, long fireAt) { }
+    private static final List<RedBurstCharge> RED_BURSTS = new ArrayList<>();
+
     /** 重压冲击：先在被斩中的目标身上留"斩痕"，10 刻后一起炸开（类似宿傩的解多重斩）。 */
     private record Mark(ServerPlayer owner, ServerLevel level, LivingEntity target, long at) { }
     private static final List<Mark> MARKS = new ArrayList<>();
@@ -139,6 +151,19 @@ public final class GojoBranchCombat {
                 ORBITS.add(new Orbit(p, level, now + 200, 0));
                 Network.send(level, new Network.Effect(GojoFx.BLUE, p.getId(),
                     p.position().add(30, 1.5, 0), Vec3.ZERO, 7.5f, 8, 0));
+            }
+            case GojoBranches.BURST -> {
+                boolean charging = RED_BURSTS.stream().anyMatch(c -> c.owner == p && c.level == level);
+                if (charging) {
+                    Curse.addRaw(p, GojoBranches.cost(skill));
+                    ok[0] = false;
+                    break;
+                }
+                RED_BURSTS.add(new RedBurstCharge(p, level, now, now + BURST_CHARGE_TICKS));
+                Vec3 hand = handPos(p);
+                Network.send(level, new Network.Effect(GojoBranches.FX_BURST_CHARGE, p.getId(), hand, look, 0f, 6, 0));
+                level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_CHARGE,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 1.2f, 1.15f);
             }
             default -> ok[0] = false;
         }
@@ -300,6 +325,78 @@ public final class GojoBranchCombat {
                 }
             }
         }
+        for (var it = RED_BURSTS.iterator(); it.hasNext(); ) {
+            RedBurstCharge c = it.next();
+            ServerPlayer owner = c.owner;
+            if (owner == null || !owner.isAlive() || owner.isRemoved() || owner.level() != c.level) {
+                it.remove();
+                continue;
+            }
+            Vec3 hand = handPos(owner);
+            Vec3 look = owner.getLookAngle().normalize();
+            if (now < c.fireAt) {
+                int age = (int) (now - c.startAt);
+                float progress = Math.max(0f, Math.min(1f, (float) age / BURST_CHARGE_TICKS));
+                Network.send(c.level, new Network.Effect(GojoBranches.FX_BURST_CHARGE, owner.getId(), hand, look, progress, 5, age));
+                continue;
+            }
+            it.remove();
+            fireRedBurst(owner, c.level, hand, look);
+        }
+    }
+
+    private static Vec3 handPos(ServerPlayer p) {
+        Vec3 look = p.getLookAngle();
+        Vec3 right = new Vec3(-look.z, 0, look.x);
+        right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
+        return p.getEyePosition().add(look.scale(0.50)).add(0, -0.30, 0).add(right.scale(0.30));
+    }
+
+    private static void fireRedBurst(ServerPlayer owner, ServerLevel level, Vec3 hand, Vec3 look) {
+        Vec3 origin = owner.getEyePosition();
+        double cosHalf = Math.cos(Math.toRadians(BURST_HALF_ANGLE_DEG));
+        Network.send(level, new Network.Effect(GojoBranches.FX_BURST_BLAST, owner.getId(), hand, look,
+            (float) BURST_RANGE, 28, Math.round(BURST_HALF_ANGLE_DEG)));
+        level.playSound(null, owner.blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
+            net.minecraft.sounds.SoundSource.PLAYERS, 2.2f, 0.72f);
+        level.playSound(null, owner.blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_SONIC_BOOM,
+            net.minecraft.sounds.SoundSource.PLAYERS, 2.0f, 0.85f);
+        level.playSound(null, owner.blockPosition(), net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER,
+            net.minecraft.sounds.SoundSource.PLAYERS, 1.5f, 1.25f);
+
+        int hits = 0;
+        for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(origin, origin).inflate(BURST_RANGE + 2.0),
+                e -> e != owner && e.isAlive() && CombatSettings.canHit(owner, e))) {
+            Vec3 to = t.getBoundingBox().getCenter().subtract(origin);
+            double dist = to.length();
+            if (dist < 0.05 || dist > BURST_RANGE) continue;
+            Vec3 away = to.scale(1.0 / dist);
+            if (away.dot(look) < cosHalf) continue;
+
+            t.invulnerableTime = 0;
+            AttackTypes.mark(AttackTypes.MAGIC_RED);
+            float dmg = CombatSettings.spellDamage(owner, BURST_DAMAGE);
+            CombatSettings.hurt(owner, t, level.damageSources().indirectMagic(owner, owner), dmg);
+            double falloff = 0.55 + 0.45 * (1.0 - dist / BURST_RANGE);
+            double push = BURST_KNOCKBACK * falloff;
+            t.setDeltaMovement(away.x * push, Math.max(0.55, away.y * push + BURST_KNOCKBACK_UP * falloff), away.z * push);
+            t.hurtMarked = true;
+            t.invulnerableTime = 0;
+            hits++;
+        }
+
+        // 圆锥形破坏方块：沿圆锥轴分步排入 SkillDestruction（自动遵守 sukunaDesblock 开关与领域/结界保护）
+        if (BURST_DESTROY_BLOCKS && SkillDestruction.enabled(level)) {
+            double tanHalf = Math.tan(Math.toRadians(BURST_HALF_ANGLE_DEG));
+            double[] steps = {5.0, 10.0, 16.0, 22.0, 28.0, 35.0, 42.0};
+            for (double d : steps) {
+                double r = Math.min(10.5, d * tanHalf * 0.62);
+                SkillDestruction.sphere(owner, origin.add(look.scale(d)), r);
+            }
+        }
+        owner.displayClientMessage(net.minecraft.network.chat.Component.literal(
+            "赫·爆裂：圆锥斥力轰飞 " + hits + " 个目标"), true);
     }
 
     private GojoBranchCombat() { }

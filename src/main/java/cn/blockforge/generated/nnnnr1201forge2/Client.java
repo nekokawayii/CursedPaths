@@ -149,7 +149,7 @@ public final class Client {
         if(skill==SimpleDomain.SKILL)return progress.sukuna()&&progress.fingers()>=5;if(skill==FurnaceMax.SKILL)return progress.sukuna()&&progress.voidShrine();if(skill==FinaleRules.SKILL)return FinaleClient.ready()||FinaleClient.local();if(skill==22||skill==23)return progress.uraume();if(skill>=34&&skill<34+GojoPlayer.COUNT)return progress.gojo();
         if(progress.gojo()&&!progress.sukuna())return false; // 只有六眼：其余技能组一律不可选
         if(!progress.sukuna())return false;if(CombatExpansionRules.branch(skill))return skill==CombatExpansionRules.PURPLE_FURNACE?progress.voidShrine():skill==CombatExpansionRules.DRAGON_STAR?(progress.awakened()||RitualClient.ultimate()):skill!=CombatExpansionRules.CLEAVE_LINGER||progress.fingers()>=5;if(skill==SlashFormRules.SHAPE||skill==SlashFormRules.FREEHAND||skill==DismantleMotionRules.RING_SKILL)return true;if(skill==SlashFormRules.CROSS_FLIGHT)return progress.fingers()>=5;if(skill==SlashFormRules.WORLD)return progress.awakened();if(skill==19||skill==20)return progress.fingers()>=5;if(skill==21||NetBranchRules.branch(skill))return progress.awakened();return skill>=0&&(skill<baseWheelCount()||progress.pureLandVictory()&&skill>=7&&skill<17);}
-    public static String skillName(int i){if(character.CharacterSkill.custom(i))return character.CharacterClient.name(i);if(BloodRules.skill(i))return BloodRules.name(i);if(i==Skills.FIST_SKILL)return "咒力附拳";if(i==FurnaceMax.SKILL)return FurnaceMax.NAME;if(i==SimpleDomain.SKILL)return "简易领域 · 捌";if(i==FinaleRules.SKILL)return FinaleRules.NAME;if(CombatExpansionRules.branch(i))return CombatExpansionRules.name(i);if(i>=34)return GojoPlayer.nameOf(i-34);if(i>=24)return SlashFormRules.name(i);if(i==0)return progress.dismantleQi()?"解 · 剑气模式":"解 · 斩击模式";if(i>=19&&i<=23)return BranchRules.name(i);if(NetBranchRules.branch(i))return (i==18?"解 · ":"网 · ")+NetBranchRules.name(i);if(i>=7&&i<17)return GuardianPlayerSkills.NAMES[i-7];if(voidStage())return i==5&&progress.pureLandVictory()?"领域展开 · 虚空御厨子（蓝）":VoidCombat.NAMES[i];return i==5&&soulStage()?"领域展开 · 灵魂御厨子":(progress.awakened()?Skills.AWAKENED:Skills.NAMES)[i];}
+    public static String skillName(int i){if(GojoBranches.branch(i))return GojoBranches.name(i);if(character.CharacterSkill.custom(i))return character.CharacterClient.name(i);if(BloodRules.skill(i))return BloodRules.name(i);if(i==Skills.FIST_SKILL)return "咒力附拳";if(i==FurnaceMax.SKILL)return FurnaceMax.NAME;if(i==SimpleDomain.SKILL)return "简易领域 · 捌";if(i==FinaleRules.SKILL)return FinaleRules.NAME;if(CombatExpansionRules.branch(i))return CombatExpansionRules.name(i);if(i>=34)return GojoPlayer.nameOf(i-34);if(i>=24)return SlashFormRules.name(i);if(i==0)return progress.dismantleQi()?"解 · 剑气模式":"解 · 斩击模式";if(i>=19&&i<=23)return BranchRules.name(i);if(NetBranchRules.branch(i))return (i==18?"解 · ":"网 · ")+NetBranchRules.name(i);if(i>=7&&i<17)return GuardianPlayerSkills.NAMES[i-7];if(voidStage())return i==5&&progress.pureLandVictory()?"领域展开 · 虚空御厨子（蓝）":VoidCombat.NAMES[i];return i==5&&soulStage()?"领域展开 · 灵魂御厨子":(progress.awakened()?Skills.AWAKENED:Skills.NAMES)[i];}
     public static double growth(){return 1;}
     private static long shakeUntil,flashUntil,transitionUntil,eyesUntil;
     private static float reflected;
@@ -216,8 +216,8 @@ public final class Client {
     public static boolean wheelHeld(){return ClientInput.held(WHEEL);}
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){HakariClient.clear();clear();character.CharacterClient.clear();world=null;}
     static void watchRenderers(Minecraft mc){EntityRendererRegistry.ensureOwn(mc);}
-    private static void testReset(){DeathStarClient.clear();BloodClient.clear();FinaleClient.clear();TechniqueInputClient.clear();DomainClashClient.clear();DismantleMotionClient.clear();FreehandClient.clear();NetBranchVisuals.clear();SoulClient.clear();CastHands.clear();MeleeComboClient.clear();charging=cleaveHeld=false;}
-    private static void clear(){character.mainline.MainlineState.mask=0;character.mainline.MainlineState.simple=0;character.mainline.MainlineState.domain=0;AimAssistClient.clear();FinaleClient.clear();TechniqueInputClient.clear();ExpansionVisuals.clear();ClientInput.clear();DomainClashClient.clear();DismantleMotionClient.clear();FreehandClient.clear();SlashFormVisuals.clear();SlashTerrainClient.clear();BranchVisuals.clear();NetBranchVisuals.clear();Network.clientModpackMode=null;selected=0;wheelPage=0;VoidTechniqueClient.clear();VoidBossClient.clear();GojoFx.clear();CastHands.clear();MeleeComboClient.clear();RuinClient.clear();SoulClient.clear();FistFlameClient.clear();FistAura.clear();character.jogo.JogoFxClient.clear();character.yuki.YukiVisuals.clear();cleaveHeld=false;VoidVisuals.clear();supreme.clear();FurnaceMaxClient.clear();for(Visual v:visuals)PhotonBridge.stop(v.handle);for(Transient t:transients)PhotonBridge.stop(t.handle);visuals.clear();transients.clear();domains.clear();auras.clear();heldLast=false;castHeld=false;charging=false;generated=0;window=0;shakeUntil=flashUntil=transitionUntil=eyesUntil=0;progress=new Network.Progress(1000,1000,0,false,false,false,false,false,false,false,"",false,false,false,false,1,300,false,0,false,false,0,4,false,false,false,false,DomainOptions.DEFAULT_RADIUS,DomainOptions.DEFAULT_DAMAGE,DomainOptions.DEFAULT_SPEED,true);jumpPress=0;jumpHeld=false;}
+    private static void testReset(){DeathStarClient.clear();BloodClient.clear();FinaleClient.clear();TechniqueInputClient.clear();DomainClashClient.clear();DismantleMotionClient.clear();FreehandClient.clear();NetBranchVisuals.clear();SoulClient.clear();CastHands.clear();MeleeComboClient.clear();character.domain.DomainIntroClient.clear();charging=cleaveHeld=false;}
+    private static void clear(){character.mainline.MainlineState.mask=0;character.mainline.MainlineState.simple=0;character.mainline.MainlineState.domain=0;AimAssistClient.clear();FinaleClient.clear();TechniqueInputClient.clear();ExpansionVisuals.clear();ClientInput.clear();DomainClashClient.clear();DismantleMotionClient.clear();FreehandClient.clear();SlashFormVisuals.clear();SlashTerrainClient.clear();BranchVisuals.clear();NetBranchVisuals.clear();Network.clientModpackMode=null;selected=0;wheelPage=0;VoidTechniqueClient.clear();VoidBossClient.clear();GojoFx.clear();CastHands.clear();MeleeComboClient.clear();RuinClient.clear();SoulClient.clear();FistFlameClient.clear();FistAura.clear();character.jogo.JogoFxClient.clear();character.yuki.YukiVisuals.clear();character.sukuna.SukunaDomainVisuals.clear();character.domain.DomainIntroClient.clear();cleaveHeld=false;VoidVisuals.clear();supreme.clear();FurnaceMaxClient.clear();for(Visual v:visuals)PhotonBridge.stop(v.handle);for(Transient t:transients)PhotonBridge.stop(t.handle);visuals.clear();transients.clear();domains.clear();auras.clear();heldLast=false;castHeld=false;charging=false;generated=0;window=0;shakeUntil=flashUntil=transitionUntil=eyesUntil=0;progress=new Network.Progress(1000,1000,0,false,false,false,false,false,false,false,"",false,false,false,false,1,300,false,0,false,false,0,4,false,false,false,false,DomainOptions.DEFAULT_RADIUS,DomainOptions.DEFAULT_DAMAGE,DomainOptions.DEFAULT_SPEED,true);jumpPress=0;jumpHeld=false;}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;
         Minecraft mc=Minecraft.getInstance();if(world!=mc.level){clear();world=mc.level;}watchRenderers(mc);ClientInput.tick();character.CharacterClient.tick();character.jogo.JogoFxClient.tick();TechniqueInputClient.tick();ExpansionVisuals.tick();HakariClient.tick();
@@ -331,6 +331,8 @@ public final class Client {
         if(e.kind()==970){RitualClient.lightning(e);return;}
         if(e.kind()==YukiBlackHole.FX){YukiBlackHoleClient.receive(e);return;}
         if(e.kind()>=character.yuki.YukiFx.FIRST&&e.kind()<=character.yuki.YukiFx.LAST){character.yuki.YukiVisuals.receive(e);return;}
+        if(e.kind()>=character.sukuna.SukunaDomainFx.FIRST&&e.kind()<=character.sukuna.SukunaDomainFx.LAST){character.sukuna.SukunaDomainVisuals.receive(e);return;}
+        if(e.kind()>=character.domain.DomainSealManager.FIRST&&e.kind()<=character.domain.DomainSealManager.LAST){character.domain.DomainIntroClient.receive(e);return;}
         if(e.kind()>=character.mahito.MahitoCombat.TOUCH&&e.kind()<=character.mahito.MahitoCombat.PUPPET){character.mahito.MahitoVisuals.receive(e);return;}
         if(e.kind()>=character.kashimo.KashimoFx.FIRST&&e.kind()<=character.kashimo.KashimoFx.LAST){KashimoVisuals.receive(e);return;}
         if(e.kind()>=character.todo.TodoFx.FIRST&&e.kind()<=character.todo.TodoFx.LAST){TodoVisuals.receive(e);return;}
@@ -346,7 +348,7 @@ public final class Client {
         if(e.kind()==623){CullingCubeClient.receive(e);return;}
         if(e.kind()==640){SukunaNpcTrueFormClient.set(e);return;}
         if(e.kind()==300){if(self)character.mahito.TransfigureScreen.open((int)e.size());return;}
-        if(e.kind()==308){return;}
+        if(e.kind()==308){if(self)Minecraft.getInstance().setScreen(new TenShadowsScreen());return;}
         if(e.kind()==306){character.mahito.MahitoArmsClient.addHeld(e.owner(),(int)e.size(),e.life());return;}
         if(e.kind()==307){character.mahito.MahitoArmsClient.clearHeld(e.owner());return;}
         if(e.kind()==305){character.mahito.LimbScreen.setArms((int)e.size());character.mahito.MahitoArmsClient.set(e.owner(),(int)e.size());return;}
@@ -372,8 +374,9 @@ public final class Client {
         if(e.kind()>=character.kurisu.KurisuFx.FIRST&&e.kind()<=character.kurisu.KurisuFx.LAST){KurisuVisuals.receive(e);return;}
         if((e.kind()>=GojoFx.BLOCK&&e.kind()<=GojoFx.DOMAIN_CLOSE)||e.kind()==GojoFx.BIG_BANG
             ||e.kind()==GojoFx.PURPLE_CHARGE||e.kind()==GojoFx.PURPLE_TAP||e.kind()==GojoFx.PURPLE_TAP_BURST
-            ||e.kind()==GojoFx.PURPLE_GATHER_SPIN){GojoFx.receive(e);return;}
-        if(e.kind()>=MahoragaVisuals.FIRST&&e.kind()<=MahoragaVisuals.LAST){MahoragaVisuals.receive(e);return;}
+            ||e.kind()==GojoFx.PURPLE_GATHER_SPIN
+            ||e.kind()==GojoBranches.FX_BURST_CHARGE||e.kind()==GojoBranches.FX_BURST_BLAST){GojoFx.receive(e);return;}
+        if(MahoragaVisuals.handles(e.kind())){MahoragaVisuals.receive(e);return;}
         if(e.kind()==ShinbukeVisuals.STRIKE||e.kind()==ShinbukeVisuals.CHARGE){ShinbukeVisuals.receive(e);return;}
         if(e.kind()>=FinaleRules.FX_STATE&&e.kind()<=FinaleRules.FX_ABSORB){FinaleClient.receive(e);return;}
         if(slashEffect(e.kind())&&FinaleClient.absorbing(e.position()))return;
@@ -403,11 +406,12 @@ public final class Client {
         if(player!=null&&player.distanceToSqr(e.position())<4096){if(e.kind()==32||e.kind()==36||e.kind()==40||e.kind()==41||e.kind()==20)shakeUntil=tick+14;if(e.kind()==36)transitionUntil=tick+80;if(e.kind()==42&&e.owner()==player.getId()){flashUntil=tick+12;reflected=e.size();}}
         if(e.kind()==44&&player!=null&&e.owner()==player.getId())eyesUntil=tick+30;
         if(e.kind()==58&&player!=null&&e.seed()==player.getId()){flashUntil=tick+10;reflected=0;shakeUntil=tick+10;}
-        if(e.kind()==24){var d=domains.get(e.owner());if(d!=null)d.burning=true;return;}
+        if(e.kind()==24){var d=domains.get(e.owner());if(d!=null)d.burning=true;character.sukuna.SukunaDomainVisuals.markBurning(e.owner());return;}
         if(e.kind()==25){var d=domains.get(e.owner());if(d!=null)d.voidFloor=e.size()>0;return;}
         if(e.kind()==21||e.kind()==68)return;
         if(e.kind()==1){
             if(DomainWorldRenderer.clashing(e.owner()))return;
+            character.sukuna.SukunaDomainVisuals.syncFromKind1(e);
             DomainVisual d=domains.get(e.owner());
             if(d==null||d.start!=Math.abs(e.seed())){
                 visuals.removeIf(v->v.background&&v.e.owner()==e.owner());
@@ -418,7 +422,7 @@ public final class Client {
                 }
             }else {d.end=tick+e.life();d.appearance=e;}return;
         }
-        if(e.kind()==5){VoidBossClient.closeShrine(e.owner());domains.remove(e.owner());visuals.removeIf(v->v.background&&v.e.owner()==e.owner());return;}
+        if(e.kind()==5){VoidBossClient.closeShrine(e.owner());character.sukuna.SukunaDomainVisuals.onLegacyClose(e.owner());domains.remove(e.owner());visuals.removeIf(v->v.background&&v.e.owner()==e.owner());return;}
         if(e.kind()==8){
             AuraVisual a=auras.get(e.owner());
             if(a==null||a.start!=e.seed())auras.put(e.owner(),new AuraVisual(e));
@@ -426,9 +430,10 @@ public final class Client {
         }
         if(e.kind()==9){auras.remove(e.owner());return;}
         if(e.kind()==7||e.kind()==10||e.kind()==11){
-            // 每个目标最多保留两次受击，密集领域伤害始终能刷新最新斩痕。
+            // 领域受击切痕（kind=10）允许每目标同时保留 6 组，避免每拍 5 刀互相顶掉；普通切痕维持 2 组。
+            int perTargetCap=e.kind()==10?6:2;
             List<Visual> hits=visuals.stream().filter(v->(v.e.kind()==7||v.e.kind()==10||v.e.kind()==11)&&v.e.owner()==e.owner()).toList();
-            if(hits.size()>=2)visuals.remove(hits.get(0));
+            if(hits.size()>=perTargetCap)visuals.remove(hits.get(0));
             if(visuals.stream().filter(v->v.e.kind()==7||v.e.kind()==10||v.e.kind()==11).count()>=256){
                 Visual old=visuals.stream().filter(v->v.e.kind()==7||v.e.kind()==10||v.e.kind()==11).findFirst().orElse(null);visuals.remove(old);
             }
@@ -453,10 +458,10 @@ public final class Client {
     /** 蓄力期间的视角变化（最大功率·开：FOV 放大 2 倍）。 */
     @SubscribeEvent public static void computeFov(net.minecraftforge.client.event.ViewportEvent.ComputeFov e){FurnaceMaxClient.fov(e);}
     private static boolean bossDark(){var mc=Minecraft.getInstance();return mc.player!=null&&mc.player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)&&visuals.stream().anyMatch(v->v.e.kind()==38&&mc.player.distanceToSqr(v.e.position())<2304);}
-    @SubscribeEvent public static void fog(ViewportEvent.ComputeFogColor e){if(ObserverClient.white()){e.setRed(1);e.setGreen(1);e.setBlue(1);return;}if(bossDark()){e.setRed(0.028f);e.setGreen(0.008f);e.setBlue(0.045f);}else if(insideBlueVoid()){e.setRed(0.16f);e.setGreen(0.010f);e.setBlue(0.022f);}else if(insideVoid()){e.setRed(0.19f);e.setGreen(0.012f);e.setBlue(0.026f);}else if(inside()){e.setRed(0.24f);e.setGreen(0.014f);e.setBlue(0.028f);}FurnaceMaxClient.fog(e);}
+    @SubscribeEvent public static void fog(ViewportEvent.ComputeFogColor e){if(ObserverClient.white()){e.setRed(1);e.setGreen(1);e.setBlue(1);return;}if(bossDark()){e.setRed(0.028f);e.setGreen(0.008f);e.setBlue(0.045f);}else if(character.sukuna.SukunaDomainVisuals.applyFogColor(e)){}else if(insideBlueVoid()){e.setRed(0.16f);e.setGreen(0.010f);e.setBlue(0.022f);}else if(insideVoid()){e.setRed(0.19f);e.setGreen(0.012f);e.setBlue(0.026f);}else if(inside()){e.setRed(0.24f);e.setGreen(0.014f);e.setBlue(0.028f);}FurnaceMaxClient.fog(e);}
     private static final float DOMAIN_FOG_NEAR=0.8f,DOMAIN_FOG_FAR=34f;
     /** 御厨子里能见度压低（r470）：远处一律落进血雾，边界更看不出来；虚空御厨子再收紧一点。 */
-    @SubscribeEvent public static void fogDistance(ViewportEvent.RenderFog e){if(ObserverClient.white()&&e.getType()==net.minecraft.world.level.material.FogType.NONE){e.setNearPlaneDistance(0.2f);e.setFarPlaneDistance(64);e.setCanceled(true);return;}if(bossDark()&&e.getType()==net.minecraft.world.level.material.FogType.NONE){e.setNearPlaneDistance(1);e.setFarPlaneDistance(5);e.setCanceled(true);return;}if(e.getType()==net.minecraft.world.level.material.FogType.NONE&&inside()){boolean deep=insideVoid()||insideBlueVoid();e.setNearPlaneDistance(DOMAIN_FOG_NEAR);e.setFarPlaneDistance(deep?DOMAIN_FOG_FAR*0.72f:DOMAIN_FOG_FAR);e.setCanceled(true);}}
+    @SubscribeEvent public static void fogDistance(ViewportEvent.RenderFog e){if(ObserverClient.white()&&e.getType()==net.minecraft.world.level.material.FogType.NONE){e.setNearPlaneDistance(0.2f);e.setFarPlaneDistance(64);e.setCanceled(true);return;}if(bossDark()&&e.getType()==net.minecraft.world.level.material.FogType.NONE){e.setNearPlaneDistance(1);e.setFarPlaneDistance(5);e.setCanceled(true);return;}if(character.sukuna.SukunaDomainVisuals.applyFogDistance(e))return;if(e.getType()==net.minecraft.world.level.material.FogType.NONE&&inside()){boolean deep=insideVoid()||insideBlueVoid();e.setNearPlaneDistance(DOMAIN_FOG_NEAR);e.setFarPlaneDistance(deep?DOMAIN_FOG_FAR*0.72f:DOMAIN_FOG_FAR);e.setCanceled(true);}}
     @SubscribeEvent public static void screenSeverance(RenderGuiEvent.Pre e){
         Minecraft mc=Minecraft.getInstance();
         if(ObserverClient.active())return;
@@ -522,15 +527,13 @@ public final class Client {
         }
         if(inside()){
             boolean blue=insideBlueVoid();
-            g.drawCenteredString(mc.font,blue?"虚空御厨子 · 净土觉醒":skillName(5).replace("领域展开 · ",""),w/2,18,blue?0xFF53CFFF:0xFFFF6464);
-            long age=domains.values().stream().filter(d->mc.player.position().distanceToSqr(d.center)<d.radius*d.radius).mapToLong(d->tick-d.born).min().orElse(100);
-            if(age<60){int alpha=(int)(55*(1-age/60.0));g.fill(0,0,w,h,(alpha<<24)|(blue?0x073880:0x800718));g.drawCenteredString(mc.font,"领 域 展 开",w/2,h/3,blue?0xFFBAF2FF:0xFFFFE4DB);}
+            if(!character.sukuna.SukunaDomainVisuals.showingCinematicTitle())g.drawCenteredString(mc.font,blue?"虚空御厨子 · 净土觉醒":skillName(5).replace("领域展开 · ",""),w/2,18,blue?0xFF53CFFF:0xFFFF6464);
             for(int i=0;i<5;i++){int color=((24-i*4)<<24)|(blue?0x065CA0:0xA00623);g.fill(i*3,0,i*3+3,h,color);g.fill(w-i*3-3,0,w-i*3,h,color);}
         }
     }
     @SubscribeEvent public static void render(RenderLevelStageEvent e){
         Minecraft mc=Minecraft.getInstance();if(mc.level==null)return;
-        if(e.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY){if(ObserverClient.active()){ObserverClient.whiteSky(e);return;}if(inside())sky(e);return;}
+        if(e.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY){if(ObserverClient.active()){ObserverClient.whiteSky(e);return;}if(character.sukuna.SukunaDomainVisuals.renderSky(e))return;if(inside())sky(e);return;}
         // 盖棺铁围山的球壳画在粒子之前：否则它写深度会把领域内的火柱/火花全部盖住。
         // A 方案：盖棺铁围山用真实方块外壳，不再画渲染球壳
         // if(e.getStage()==RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)character.jogo.JogoDomainRender.render(e);
@@ -538,8 +541,8 @@ public final class Client {
         PoseStack ps=e.getPoseStack();Vec3 cam=e.getCamera().getPosition();ps.pushPose();ps.translate(-cam.x,-cam.y,-cam.z);
         MultiBufferSource.BufferSource source=mc.renderBuffers().bufferSource();
         for(DomainVisual d:domains.values()){
-            double rise=Math.min(1,(tick-d.born+e.getPartialTick())/35.0);
-            ps.pushPose();ps.translate(d.shrine.x,d.shrine.y+0.1-(1-rise)*5,d.shrine.z);ps.mulPose(Axis.YP.rotationDegrees(d.yaw));if(VoidBossClient.shrine(d.owner))VoidBossClient.renderShrine(ps,source,(float)(tick-d.born+e.getPartialTick()),d.owner);else ShrineModel.render(ps,source,d.burning,d.soul,(float)(tick-d.born+e.getPartialTick()));ps.popPose();
+            double rise=character.sukuna.SukunaDomainVisuals.shrineRise(d.owner,tick-d.born+e.getPartialTick());
+            ps.pushPose();ps.translate(d.shrine.x,d.shrine.y+0.1-(1-rise)*5.5,d.shrine.z);ps.mulPose(Axis.YP.rotationDegrees(d.yaw));if(VoidBossClient.shrine(d.owner))VoidBossClient.renderShrine(ps,source,(float)(tick-d.born+e.getPartialTick()),d.owner);else ShrineModel.render(ps,source,d.burning,d.soul,(float)(tick-d.born+e.getPartialTick()));ps.popPose();
         }source.endBatch();
         RenderSystem.enableDepthTest();RenderSystem.depthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
         RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.disableCull();RenderSystem.depthMask(false);RenderSystem.setShader(GameRenderer::getPositionColorShader);RenderSystem.setShaderColor(1,1,1,1);
@@ -607,8 +610,8 @@ public final class Client {
             SlashAppearance.age(age);
             Vec3 axis=slashAxis(v.e);float length=v.e.size()*SlashMotion.progress(age);
             if(length>0.001){
-                domainCut(b,ps,v.e.position(),axis,length,fade,cam,v.domainRed);
-                if(v.domainCross)domainCut(b,ps,v.e.position(),crossAxis(axis),length*0.82f,fade*0.92f,cam,v.domainRed);
+                domainCut(b,ps,v.e.position(),axis,length,fade,cam,v.domainRed,age);
+                if(v.domainCross)domainCut(b,ps,v.e.position(),crossAxis(axis),length*0.82f,fade*0.92f,cam,v.domainRed,age);
             }
             redCut=false;soulCut=false;return;
         }
@@ -635,12 +638,16 @@ public final class Client {
         cut(b,ps,p.subtract(v.e.direction().scale(0.7)),axis,v.e.size()*0.94f,fade*0.18f,cam);
         if(v.e.seed()>=1440&&!v.background&&!soulCut){VoidVisuals.needle(b,ps,p.subtract(axis.scale(v.e.size()/2)),p.add(axis.scale(v.e.size()/2)),Math.min(0.28,Math.max(0.10,v.e.size()*0.012)),fade,cam);for(int i=-1;i<=1;i+=2)SlashStyle.detail(b,ps,p.add(axis.scale(v.e.size()*0.25*i)),p.add(axis.scale(v.e.size()*0.38*i)).subtract(v.e.direction().scale(3)),0.08,((int)(230*fade)<<24)|0xFFD777,cam);}else {if(soulCut){soulCut=true;coloredCut(b,ps,p,axis,v.e.size(),fade,cam,false);}else cut(b,ps,p,axis,v.e.size(),fade,cam);}redCut=false;soulCut=false;
     }
-    /** 领域内背景斩击：细刀线（最粗 0.13 格宽，原来是 0.40），red=true 时换成红系配色。 */
-    private static void domainCut(BufferBuilder b,PoseStack ps,Vec3 p,Vec3 axis,float length,float alpha,Vec3 cam,boolean red){
+    /** 领域内背景斩击：恢复锋芒张力（0.08–0.22 格宽），初闪 2.5 刻叠加白炽刃脊，兼顾锐利度与打击感。 */
+    private static void domainCut(BufferBuilder b,PoseStack ps,Vec3 p,Vec3 axis,float length,float alpha,Vec3 cam,boolean red,float age){
         axis=axis.normalize();
-        double width=Math.min(0.13,Math.max(0.05,length*0.006));
+        double width=Math.min(0.22,Math.max(0.08,length*0.009));
         Vec3 a=p.subtract(axis.scale(length*0.5)),z=p.add(axis.scale(length*0.5));
         if(red)SlashStyle.drawRed(b,ps,a,z,width,alpha,cam);else SlashStyle.draw(b,ps,a,z,width,alpha,cam);
+        if(age<2.5f){
+            int coreA=(int)(230*(1f-age/2.5f)*Math.min(1f,alpha));
+            if(coreA>8)SlashStyle.detail(b,ps,a,z,width*0.36,(coreA<<24)|(red?0xFFFFC8C0:0xFFFFF8F2),cam);
+        }
     }
     /** 十字斩的第二刀：取一个与第一刀垂直、且不随镜头转动的稳定方向。 */
     private static Vec3 crossAxis(Vec3 axis){
@@ -758,8 +765,8 @@ public final class Client {
         ribbon(b,ps,bottom,top,0.25,((int)(130*fade)<<24)|0xFFD7CE,cam);
     }
     private static void bow(BufferBuilder b,PoseStack ps,Vec3 center,Vec3 forward,float draw,Vec3 cam,boolean purple){int outer=purple?0xFF6F16D8:0xFFFF420A,inner=purple?0xFFE8B7FF:0xFFFFEAA0,string=purple?0xFFD98AFF:0xFFFFBE3B,tip=purple?0xFFF5D6FF:0xFFFFF5BB;Vec3 side=new Vec3(-forward.z,0,forward.x).normalize();Vec3 up=side.cross(forward).normalize();Vec3 top=center.add(up.scale(1.15)),bottom=center.add(up.scale(-1.15));Vec3 prev=bottom;for(int i=1;i<=16;i++){double t=i/16.0;Vec3 q=center.add(up.scale(-1.15+2.3*t)).add(forward.scale(Math.sin(t*Math.PI)*0.4));ribbon(b,ps,prev,q,0.12,outer,cam);ribbon(b,ps,prev,q,0.035,inner,cam);prev=q;}Vec3 pull=center.subtract(forward.scale(0.2+Math.min(1,draw)*0.9));ribbon(b,ps,top,pull,0.022,string,cam);ribbon(b,ps,bottom,pull,0.022,string,cam);Vec3 tipPoint=center.add(forward.scale(1.6));ribbon(b,ps,pull,tipPoint,0.075,tip,cam);ribbon(b,ps,tipPoint.subtract(forward.scale(0.35)).add(up.scale(0.2)),tipPoint,0.09,outer,cam);ribbon(b,ps,tipPoint.subtract(forward.scale(0.35)).subtract(up.scale(0.2)),tipPoint,0.09,outer,cam);}
-    @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e){if(tick<shakeUntil){float f=(shakeUntil-tick)/14f;e.setRoll(e.getRoll()+(float)Math.sin((tick+e.getPartialTick())*2.4)*0.65f*f);e.setPitch(e.getPitch()+(float)Math.cos((tick+e.getPartialTick())*1.8)*0.4f*f);}}
-    @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e){if(tick<shakeUntil&&e.usedConfiguredFov())e.setFOV(e.getFOV()+4*(shakeUntil-tick)/14.0);}
+    @SubscribeEvent public static void camera(ViewportEvent.ComputeCameraAngles e){if(tick<shakeUntil){float f=(shakeUntil-tick)/14f;e.setRoll(e.getRoll()+(float)Math.sin((tick+e.getPartialTick())*2.4)*0.65f*f);e.setPitch(e.getPitch()+(float)Math.cos((tick+e.getPartialTick())*1.8)*0.4f*f);}character.sukuna.SukunaDomainVisuals.applyCamera(e);character.domain.DomainIntroClient.applyCamera(e);}
+    @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e){if(tick<shakeUntil&&e.usedConfiguredFov())e.setFOV(Math.min(130.0,e.getFOV()+4*(shakeUntil-tick)/14.0));character.sukuna.SukunaDomainVisuals.applyFov(e);character.domain.DomainIntroClient.applyFov(e);if(e.getFOV()>130.0)e.setFOV(130.0);}
     /** 十字斩保留黑白包边；虚空及传承后的内部同样接入施术者壁纸。 */
     static void monochromeCut(BufferBuilder b,PoseStack ps,Vec3 p,Vec3 axis,float length,float alpha,Vec3 cam){
         boolean previousRed=redCut,previousSoul=soulCut;redCut=false;soulCut=false;

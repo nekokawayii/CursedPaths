@@ -58,7 +58,9 @@ public final class FurnaceMax {
     public static final float BLAST_DAMAGE=2000f;
     /** **点名机制**：这一招打魔虚罗时的固定伤害（绕过它的适应/免疫，走真伤类型）。 */
     public static final float MAHORAGA_DAMAGE=100000f;
-    /** 火柱：烧 15 秒，柱内每秒 150 点（原值）、半径 12 格；烧完缩成红球消失（客户端表现）。 */
+    /** 爆炸爆发阶段时长：1.5 秒（30 刻）；爆炸结束后立即升起冲天火柱。 */
+    public static final int BLAST_PHASE_TICKS=30;
+    /** 火柱：烧 15 秒，柱内每秒 150 点（原值）、半径 12 格；客户端同步冲天火柱与橙色丝线。 */
     public static final int PILLAR_TICKS=20*15;
     public static final double PILLAR_RADIUS=12.0;
     public static final float PILLAR_DPS=150f;
@@ -83,8 +85,8 @@ public final class FurnaceMax {
         Shot(ServerPlayer p,ServerLevel l,Vec3 pos,Vec3 dir){this.p=p;level=l;this.pos=pos;this.dir=dir;}
     }
     private static final class Pillar {
-        final ServerPlayer p;final ServerLevel level;final Vec3 center;final long end;long nextDamage;
-        Pillar(ServerPlayer p,ServerLevel l,Vec3 c,long end){this.p=p;level=l;center=c;this.end=end;nextDamage=l.getGameTime();}
+        final ServerPlayer p;final ServerLevel level;final Vec3 center;final long start;final long end;long nextDamage;boolean launched;
+        Pillar(ServerPlayer p,ServerLevel l,Vec3 c,long start,long end){this.p=p;level=l;center=c;this.start=start;this.end=end;nextDamage=start;}
     }
     private static final Map<UUID,Charge> charges=new HashMap<>();
     private static final List<Shot> shots=new ArrayList<>();
@@ -190,7 +192,7 @@ public final class FurnaceMax {
             CombatSettings.hurt(p,t,level.damageSources().explosion(p,p),amount);
             burnFx(level,t);   // 幸存者身上挂 2 秒 Photon 火云（不用原版着火）
         }
-        Network.send(level,new Network.Effect(FX_BLAST,p.getId(),center,Vec3.ZERO,(float)BLAST_RADIUS,0,0));
+        Network.send(level,new Network.Effect(FX_BLAST,p.getId(),center,Vec3.ZERO,(float)BLAST_RADIUS,BLAST_PHASE_TICKS,now));
         level.playSound(null,center.x,center.y,center.z,net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
             net.minecraft.sounds.SoundSource.PLAYERS,6f,0.45f);
         SkillSounds.play(p,"inferno");
@@ -199,8 +201,9 @@ public final class FurnaceMax {
             Pillar q=it.next();
             if(q.p==p){Network.send(q.level,new Network.Effect(FX_PILLAR,p.getId(),q.center,Vec3.ZERO,(float)PILLAR_RADIUS,0,0));it.remove();}
         }
-        pillars.add(new Pillar(p,level,center,now+PILLAR_TICKS));
-        Network.send(level,new Network.Effect(FX_PILLAR,p.getId(),center,Vec3.ZERO,(float)PILLAR_RADIUS,PILLAR_TICKS,0));
+        // 第一阶段爆炸 1.5 秒（30 刻）结束后，第二阶段自动升起冲天火柱并持续 15 秒
+        long pillarStart=now+BLAST_PHASE_TICKS;
+        pillars.add(new Pillar(p,level,center,pillarStart,pillarStart+PILLAR_TICKS));
     }
 
     // ------------------------------------------------------------------ 每刻
@@ -264,8 +267,20 @@ public final class FurnaceMax {
     private static void tickPillars(){
         for(Iterator<Pillar> it=pillars.iterator();it.hasNext();){
             Pillar q=it.next();
-            if(!q.p.isAlive()||q.p.level()!=q.level){it.remove();continue;}
+            if(!q.p.isAlive()||q.p.level()!=q.level){
+                if(q.launched)Network.send(q.level,new Network.Effect(FX_PILLAR,q.p.getId(),q.center,Vec3.ZERO,(float)PILLAR_RADIUS,0,0));
+                it.remove();continue;
+            }
             long now=q.level.getGameTime();
+            if(now<q.start)continue;
+            if(!q.launched){
+                q.launched=true;
+                Network.send(q.level,new Network.Effect(FX_PILLAR,q.p.getId(),q.center,Vec3.ZERO,(float)PILLAR_RADIUS,PILLAR_TICKS,q.start));
+                q.level.playSound(null,q.center.x,q.center.y,q.center.z,net.minecraft.sounds.SoundEvents.WARDEN_SONIC_BOOM,
+                    net.minecraft.sounds.SoundSource.PLAYERS,5.5f,0.48f);
+                q.level.playSound(null,q.center.x,q.center.y,q.center.z,net.minecraft.sounds.SoundEvents.BLAZE_SHOOT,
+                    net.minecraft.sounds.SoundSource.PLAYERS,4.5f,0.42f);
+            }
             if(now>=q.end){
                 Network.send(q.level,new Network.Effect(FX_PILLAR,q.p.getId(),q.center,Vec3.ZERO,(float)PILLAR_RADIUS,0,0));
                 it.remove();continue;
@@ -278,7 +293,7 @@ public final class FurnaceMax {
                 CombatSettings.hurt(q.p,t,q.level.damageSources().explosion(q.p,q.p),
                     CombatSettings.spellDamage(q.p,PILLAR_DPS*MahoragaRules.bossDamage(t,MahoragaRules.FURNACE_MULTIPLIER)));
             }
-            Network.send(q.level,new Network.Effect(FX_PILLAR,q.p.getId(),q.center,Vec3.ZERO,(float)PILLAR_RADIUS,(int)(q.end-now),0));
+            Network.send(q.level,new Network.Effect(FX_PILLAR,q.p.getId(),q.center,Vec3.ZERO,(float)PILLAR_RADIUS,(int)(q.end-now),q.start));
         }
     }
     private static void sendFx(ServerPlayer p,LivingEntity body,float progress,int remaining){

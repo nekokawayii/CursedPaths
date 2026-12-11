@@ -70,6 +70,11 @@ public final class SkillSounds {
         var sound=SOUNDS.get(id);if(sound==null||!(entity.level() instanceof ServerLevel level))return;
         level.playSound(null,entity.blockPosition(),sound.get(),entity instanceof ServerPlayer?SoundSource.PLAYERS:SoundSource.HOSTILE,volume,1);
     }
+    /** 指定位置、音量与音高的播放（供伏魔御厨子斩击声浪复用既有音频）。 */
+    public static void playAt(ServerLevel level,net.minecraft.world.phys.Vec3 at,String id,float volume,float pitch){
+        var sound=SOUNDS.get(id);if(sound==null||level==null||at==null)return;
+        level.playSound(null,at.x,at.y,at.z,sound.get(),SoundSource.PLAYERS,volume,pitch);
+    }
     public static void cast(ServerPlayer p,int skill){
         if(skill<0||skill>=NORMAL.length)return;
         // 开与御厨子不再随成长阶段切换音频；其他招式保留原有阶段槽位。

@@ -1,0 +1,23 @@
+{
+ "name": "toji_air_plunge",
+ "author": "jujutsu_kaisen_cursed_paths",
+ "description": "Toji airborne hover hold into heavy plunging cleave",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 22,
+  "stopTick": 22,
+  "isLoop": false,
+  "returnTick": 0,
+  "nsfw": false,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   { "tick": 0, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } },
+   { "tick": 2, "body": { "x": -16, "y": -32, "z": -10 }, "leftArm": { "x": -142, "y": 0, "z": -20 }, "rightArm": { "x": -148, "y": 0, "z": 20 } },
+   { "tick": 6, "body": { "x": -20, "y": -42, "z": -14 }, "leftArm": { "x": -158, "y": 0, "z": -24 }, "rightArm": { "x": -162, "y": 0, "z": 24 } },
+   { "tick": 9, "body": { "x": 44, "y": 32, "z": 10 }, "leftArm": { "x": 32, "y": 0, "z": -22 }, "rightArm": { "x": 38, "y": 0, "z": 22 } },
+   { "tick": 15, "body": { "x": 38, "y": 24, "z": 6 }, "leftArm": { "x": 24, "y": 0, "z": -18 }, "rightArm": { "x": 28, "y": 0, "z": 18 } },
+   { "tick": 22, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } }
+  ]
+ }
+}

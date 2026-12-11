@@ -61,6 +61,22 @@ public final class MahoragaWheelClient {
             float target=Math.min(1f,entry.cells/(float)MahoragaEntity.CELLS);
             entry.shown+=(target-entry.shown)*0.22f;
             if(Math.abs(target-entry.shown)<0.002f)entry.shown=target;
+            // 不完全显现常驻十影暗金漂浮微粒（第一人称自视自动减弱不挡视野）
+            if(time%5==0){
+                var mc=net.minecraft.client.Minecraft.getInstance();
+                if(mc.level!=null){
+                    var ent=mc.level.getEntity(entry.owner);
+                    if(ent instanceof net.minecraft.world.entity.player.Player pl&&pl.isAlive()&&TenShadowsClient.partial(pl.getUUID())){
+                        boolean selfFirst=pl==mc.player&&mc.options.getCameraType().isFirstPerson();
+                        if(!selfFirst){
+                            double ang=(time*0.28)%6.283185;
+                            double rad=0.85+0.25*Math.sin(time*0.1);
+                            double px=pl.getX()+Math.cos(ang)*rad,pz=pl.getZ()+Math.sin(ang)*rad;
+                            mc.level.addParticle(time%10==0?net.minecraft.core.particles.ParticleTypes.END_ROD:net.minecraft.core.particles.ParticleTypes.SQUID_INK,px,pl.getY()+0.25,pz,0,0.06,0);
+                        }
+                    }
+                }
+            }
         }
     }
     public static Iterable<Entry> entries(){return entries.values();}

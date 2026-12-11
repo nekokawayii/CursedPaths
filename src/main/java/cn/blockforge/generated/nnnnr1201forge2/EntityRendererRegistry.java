@@ -84,7 +84,9 @@ public final class EntityRendererRegistry {
         entry(Content.GETO,GetoRenderer.class,GetoRenderer::new),
         entry(Content.CULLING_GETO,CullingGetoRenderer.class,CullingGetoRenderer::new),
         entry(Content.LOW_CURSE,LowCurseRenderer.class,LowCurseRenderer::new),
-        entry(Content.RIKA,RikaRenderer.class,RikaRenderer::new)
+        entry(Content.RIKA,RikaRenderer.class,RikaRenderer::new),
+        entry(character.shinjuku.ShinjukuEntities.AGITO,character.shinjuku.AgitoRenderer.class,character.shinjuku.AgitoRenderer::new),
+        entry(character.shinjuku.ShinjukuEntities.GOJO_CORPSE,character.shinjuku.GojoBisectedCorpseRenderer.class,character.shinjuku.GojoBisectedCorpseRenderer::new)
     ));
     static {for(var type:CurseRoster.TYPES.values())ENTRIES.add(entry(type,LowCurseRenderer.class,LowCurseRenderer::new));}
     private static boolean ready,repairing;

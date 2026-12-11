@@ -159,7 +159,7 @@ public final class Skills {
     public static double domainRadius(ServerPlayer p){Domain d=domains.get(p.getUUID());return d==null?DomainOptions.radius(DomainOptions.DEFAULT_RADIUS):d.radius;}
     public static void closeDomain(ServerPlayer p){closeDomain(p,false);}
     /** 领域结束：**只锁领域自己 30 秒**（原来走的全局熔断 45/60 秒，会把其它术式一起禁掉）。 */
-    public static void closeDomain(ServerPlayer p,boolean voluntary){Domain d=domains.remove(p.getUUID());endSeal(p);if(d!=null){VoidCombat.closeDomain(p,valid(p,d.level)&&!clashing(d));Network.send(d.level,new Network.Effect(5,p.getId(),d.center,Vec3.ZERO,0,0,0));Curse.cooldownDomain(p);}}
+    public static void closeDomain(ServerPlayer p,boolean voluntary){Domain d=domains.remove(p.getUUID());endSeal(p);if(d!=null){boolean clash=clashing(d);VoidCombat.closeDomain(p,valid(p,d.level)&&!clash);if(!clash)character.sukuna.SukunaDomainFx.onDomainClose(p,d.center,d.shrineOffset,(float)d.radius);Network.send(d.level,new Network.Effect(5,p.getId(),d.center,Vec3.ZERO,0,0,0));Curse.cooldownDomain(p);}}
     public static boolean domainActive(ServerPlayer p){return domains.containsKey(p.getUUID());}
     public static boolean clashDomainActive(ServerPlayer p){Domain d=domains.get(p.getUUID());return d!=null&&d.owner==p&&d.level==p.level()&&(DomainClash.active(p)||d.end>d.level.getGameTime());}
     public static void syncVoidFloor(ServerPlayer p){if(domains.containsKey(p.getUUID()))fx(p,25,p.position(),Vec3.ZERO,CombatSettings.voidFloor(p)?1:0,4,0);}
@@ -214,6 +214,7 @@ public final class Skills {
     /** 结印起手：扣费与起手表现都在这一刻（此刻起 3 秒不能移动）。 */
     private static void startSeal(ServerPlayer p){
         if(!character.mainline.Mainline.requireDomain(p))return;
+        if(character.domain.DomainSealManager.sealing(p)){CastFeedback.tell(p,"另一种领域正在结印中");return;}
         if(SimpleDomain.owns(p)||FurnaceMax.active(p)){note("结印被拒：简易领域/最大功率接管中");return;}
         if(!Curse.canUseTechnique(p)){p.displayClientMessage(Component.literal("术式熔断中：只能使用术式反转或修复熔断"),true);return;}
         if(GuardianPlayerSkills.sustaining(p)){GuardianPlayerSkills.closeOwnedDomain(p,true);return;}
@@ -231,7 +232,7 @@ public final class Skills {
         if(Authority.instant(p)){openDomain(p);return;}
         seals.put(p.getUUID(),new Seal(p,SEAL_SHRINE));
         freeze(p);
-        fx(p,67,p.position(),Vec3.ZERO,Journey.nine(p)?1:0,1,0);SkillSounds.cast(p,5);
+        fx(p,67,p.position(),Vec3.ZERO,Journey.nine(p)?1:0,1,0);character.sukuna.SukunaDomainFx.onSealStart(p);
         pose(p,SEAL_SHRINE,ShrineRules.domainTicks(MaidBridge.isCaster(p))+ShrineRules.DOMAIN_OPEN_TICKS+400);
         CastFeedback.tell(p,"伏魔御厨子 · 结印中 · "+(ShrineRules.DOMAIN_FREEZE_TICKS/20)+" 秒无法移动 · 再按释放键取消");
         note("结印开始 "+p.getScoreboardName()+" 冻结"+ShrineRules.DOMAIN_FREEZE_TICKS+"刻 "+ShrineRules.DOMAIN_OPEN_TICKS+"刻后展开");
@@ -239,7 +240,7 @@ public final class Skills {
     /** 领域还没出现就再次按下：整体取消本次结印（不生成领域，按 30 秒冷却处理）。 */
     private static void cancelSeal(ServerPlayer p,String why){
         Seal seal=seals.remove(p.getUUID());if(seal==null)return;
-        unfreeze(p);pose(p,seal.type,0);Curse.cooldownDomain(p);
+        unfreeze(p);pose(p,seal.type,0);if(seal.type==SEAL_SHRINE)character.sukuna.SukunaDomainFx.onSealCancel(p);Curse.cooldownDomain(p);
         CastFeedback.tell(p,"结印取消 · 御厨子冷却"+(ShrineRules.DOMAIN_COOLDOWN_TICKS/20)+" 秒");
         note("结印取消（"+why+"）"+p.getScoreboardName());
     }
@@ -257,6 +258,7 @@ public final class Skills {
     private static void endSeal(ServerPlayer p){
         released.remove(p.getUUID());
         Seal seal=seals.remove(p.getUUID());if(seal==null)return;
+        if(seal.type==SEAL_VOID&&!seal.opened)character.domain.DomainSealManager.notifyExternalSealCancel(p,character.domain.DomainSealManager.CODE_VOID);
         unfreeze(p);pose(p,seal.type,0);
     }
     /** 结印第 80 刻：领域效果出现（原 case 5 的整段逻辑，原样搬过来）。
@@ -274,10 +276,9 @@ public final class Skills {
         fx(p,1,d.center,d.shrineOffset,(float)d.radius,duration,SoulJourney.evolved(p)?-now:now);
         fx(p,25,p.position(),Vec3.ZERO,CombatSettings.voidFloor(p)?1:0,10,0);
         if(!Authority.instant(p))pose(p,SEAL_SHRINE,duration+400);
-        p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.BEACON_ACTIVATE,SoundSource.PLAYERS,4,0.5f);
         p.displayClientMessage(Component.literal(VoidJourney.evolved(p)?"虚空御厨子 · "+(duration/20)+"秒 · 半径"+radius+"格 · 五裂共鸣 · 结束闭合爆发":"领域展开 · 半径"+radius+"格 · 每秒70咒力 · 再按释放键放下（伤害50%）"),true);
         DomainClash.opened(p,domainCenter(p),radius);
-        p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.PLAYERS,1.5f,0.5f);
+        if(!DomainClash.active(p))character.sukuna.SukunaDomainFx.onDomainOpen(p,d.center,d.shrineOffset,(float)d.radius,duration);
         note("领域生成 "+p.getScoreboardName()+" 中心"+where(d.center)+" 神龛"+where(d.center.add(d.shrineOffset))+" "+duration+"刻"
             +" 点数 半径"+radiusPts+"/伤害"+damagePts+"/速度"+speedPts+" → "+radius+"格 ×"+String.format(Locale.ROOT,"%.2f",damageMult)+" ×"+String.format(Locale.ROOT,"%.2f",speedMult)
             +" 纵向伤敌"+(verticalKill?"开":"关"));
@@ -287,9 +288,11 @@ public final class Skills {
         for(Seal seal:List.copyOf(seals.values())){
             if(!seals.containsKey(seal.owner.getUUID()))continue;   // 本轮已被取消或放下
             ServerPlayer p=seal.owner;long now=seal.level.getGameTime(),age=now-seal.start;
-            if(!valid(p,seal.level)){seals.remove(p.getUUID());unfreeze(p);pose(p,seal.type,0);continue;}
+            if(!valid(p,seal.level)){seals.remove(p.getUUID());if(seal.type==SEAL_VOID&&!seal.opened)character.domain.DomainSealManager.notifyExternalSealCancel(p,character.domain.DomainSealManager.CODE_VOID);unfreeze(p);pose(p,seal.type,0);continue;}
             if(age<ShrineRules.DOMAIN_FREEZE_TICKS)freeze(p);   // 每刻重挂一次（幂等）
             else unfreeze(p);                                   // 3 秒后可以移动，手势保持
+            if(seal.type==SEAL_SHRINE&&!seal.opened&&age>0&&age<ShrineRules.DOMAIN_OPEN_TICKS)character.sukuna.SukunaDomainFx.onSealTick(p,age);
+            if(seal.type==SEAL_VOID&&!seal.opened&&age>0&&age<ShrineRules.VOID_OPEN_TICKS)character.domain.DomainSealManager.notifyExternalSealTick(p,age,character.domain.DomainSealManager.CODE_VOID,ShrineRules.DOMAIN_FREEZE_TICKS,ShrineRules.VOID_OPEN_TICKS);
             if(seal.type==SEAL_VOID&&seal.midAt>0&&now>=seal.midAt){seal.midAt=0;SkillSounds.play(p,"gojo_domain_mid",SkillSounds.DOMAIN_VOLUME);}
             int openAt=seal.type==SEAL_VOID?ShrineRules.VOID_OPEN_TICKS:ShrineRules.DOMAIN_OPEN_TICKS;
             if(!seal.opened&&age>=openAt){seal.opened=true;if(seal.type==SEAL_VOID)openVoidDomain(p);else openDomain(p);}
@@ -325,7 +328,7 @@ public final class Skills {
     }
     /** 结印起手：门槛与扣费仍走 GojoCombat 原本那套（逐条说明原因），这里只管冻结与姿态。 */
     private static void startVoidSeal(ServerPlayer p){
-        if(seals.containsKey(p.getUUID())){CastFeedback.tell(p,"另一种领域正在结印中");return;}
+        if(seals.containsKey(p.getUUID())||character.domain.DomainSealManager.sealing(p)){CastFeedback.tell(p,"另一种领域正在结印中");return;}
         if(!GojoCombat.payVoidSeal(p))return;
         Seal seal=new Seal(p,SEAL_VOID);
         // 按下释放键立刻播展开音效（音量翻 2.5 倍＝5），并把 mid 排在起手音效结束处无缝衔接
@@ -334,8 +337,9 @@ public final class Skills {
         seals.put(p.getUUID(),seal);
         freeze(p);
         pose(p,SEAL_VOID,GojoCombat.UNLIMITED_TICKS+ShrineRules.VOID_OPEN_TICKS+400);
-        CastFeedback.tell(p,"无量空处 · 结印中 · "+(ShrineRules.DOMAIN_FREEZE_TICKS/20)+" 秒无法移动 · 再按释放键取消");
-        noteVoid("结印开始 "+p.getScoreboardName()+" 冻结"+ShrineRules.DOMAIN_FREEZE_TICKS+"刻 "+ShrineRules.DOMAIN_OPEN_TICKS+"刻后展开");
+        character.domain.DomainSealManager.notifyExternalSealStart(p,character.domain.DomainSealManager.CODE_VOID,ShrineRules.DOMAIN_FREEZE_TICKS,ShrineRules.VOID_OPEN_TICKS);
+        CastFeedback.tell(p,"无量空处 · 结印中（"+(ShrineRules.VOID_OPEN_TICKS/20)+" 秒后展开，前 "+(ShrineRules.DOMAIN_FREEZE_TICKS/20)+" 秒无法移动）· 再按释放键取消");
+        noteVoid("结印开始 "+p.getScoreboardName()+" 冻结"+ShrineRules.DOMAIN_FREEZE_TICKS+"刻 "+ShrineRules.VOID_OPEN_TICKS+"刻后展开");
     }
     /** 领域还没出现就再次按下：取消本次结印（扣掉的咒力与冷却不退，与御厨子的取消一致）。 */
     private static void cancelVoidSeal(ServerPlayer p,String why){
@@ -348,6 +352,7 @@ public final class Skills {
     private static void openVoidDomain(ServerPlayer p){
         pose(p,SEAL_VOID,GojoCombat.UNLIMITED_TICKS+400);   // 先摆姿态再生成：对拼当场结算时会反过来收起结印状态
         GojoCombat.openVoidDomain(p);
+        character.domain.DomainSealManager.notifyExternalBurst(p,character.domain.DomainSealManager.CODE_VOID);
         noteVoid("领域生成 "+p.getScoreboardName()+" 中心"+where(p.position())+" 半径"+(int)GojoFx.DOMAIN_RADIUS+"格 "+GojoCombat.UNLIMITED_TICKS+"刻"
             +" 结印在="+sealing(p,SEAL_VOID)+" 领域在="+GojoCombat.domainOpen(p)+" 已放下="+released.contains(p.getUUID()));
     }
@@ -816,8 +821,9 @@ public final class Skills {
         }
         for(Iterator<Domain> it=domains.values().iterator();it.hasNext();){Domain d=it.next();long now=d.level.getGameTime(),age=now-d.start;ServerPlayer p=d.owner;
             if(DomainClash.active(p))continue;
-            if(!valid(p,d.level)||now>=d.end||(age>0&&age%20==0&&!Curse.spend(p,70))){VoidCombat.closeDomain(p,valid(p,d.level)&&!clashing(d));Network.send(d.level,new Network.Effect(5,p.getId(),d.center,Vec3.ZERO,0,0,0));it.remove();endSeal(p);Curse.cooldownDomain(p);continue;}
+            if(!valid(p,d.level)||now>=d.end||(age>0&&age%20==0&&!Curse.spend(p,70))){boolean wasClash=clashing(d);VoidCombat.closeDomain(p,valid(p,d.level)&&!wasClash);if(!wasClash)character.sukuna.SukunaDomainFx.onDomainClose(p,d.center,d.shrineOffset,(float)d.radius);Network.send(d.level,new Network.Effect(5,p.getId(),d.center,Vec3.ZERO,0,0,0));it.remove();endSeal(p);Curse.cooldownDomain(p);continue;}
             boolean clash=clashing(d);
+            if(!clash)character.sukuna.SukunaDomainFx.onDomainTick(p,d.center,d.shrineOffset,age);
             // 斩击间隔：速度点数把节奏线性加快（累积器，不取整）。展开的那一 tick 先打一次（与原来 age%2==0 在 age=0
             // 命中一致），之后每攒够 SLASH_INTERVAL/speedMult 刻结算一次；九相轮转的"每刻一次"同样按倍率提速。
             // ×1.00 时正好回到原来的每 2 刻一次；虚空/普通两条分支共用这一次节奏判定。
@@ -827,11 +833,11 @@ public final class Skills {
             else {d.slashCharge++;beat=d.slashCharge>=interval;if(beat)d.slashCharge-=interval;}
             // r458：拆方块会造成卡顿/冻结，整套「御厨子撕敌方领域方块」已移除（不再拆任何方块）
             if(VoidJourney.evolved(p)){
-                if(!clash&&beat)for(LivingEntity target:targets(d.level,p,d.center,d.radius))if(reachable(d,target))VoidCombat.domainHit(p,target,d.damageScale*d.damageMult);
+                if(!clash&&beat)for(LivingEntity target:targets(d.level,p,d.center,d.radius))if(reachable(d,target)){VoidCombat.domainHit(p,target,d.damageScale*d.damageMult);character.sukuna.SukunaDomainFx.onDomainHit(p,target,true,!target.isAlive());}
                 if(age%40==0){syncVoidShrine(d);fx(p,1,d.center,d.shrineOffset,(float)d.radius,(int)(d.end-now),-d.start);}
                 continue;
             }
-            if(!clash&&beat)for(LivingEntity target:targets(d.level,p,d.center,d.radius))if(reachable(d,target))for(int cut=0;cut<5&&target.isAlive();cut++)if(target.position().distanceToSqr(d.center)<=d.radius*d.radius&&damage(d.level,p,target,(Curse.tier(p)>=5?1.25f:1)*(float)Curse.power(p)*d.damageScale*d.damageMult,SoulJourney.evolved(p),true,SoulJourney.evolved(p),true)){boolean red=Curse.awakened(p);if(red)ignite(p,target,4);if(SoulJourney.evolved(p))hitEffectSoul(d.level,p,target);else hitEffect(d.level,p,target,10,red);}
+            if(!clash&&beat)for(LivingEntity target:targets(d.level,p,d.center,d.radius))if(reachable(d,target)){boolean anyHit=false;for(int cut=0;cut<5&&target.isAlive();cut++)if(target.position().distanceToSqr(d.center)<=d.radius*d.radius&&damage(d.level,p,target,(Curse.tier(p)>=5?1.25f:1)*(float)Curse.power(p)*d.damageScale*d.damageMult,SoulJourney.evolved(p),true,SoulJourney.evolved(p),true)){anyHit=true;boolean red=Curse.awakened(p);if(red)ignite(p,target,4);if(SoulJourney.evolved(p))hitEffectSoul(d.level,p,target);else hitEffect(d.level,p,target,10,red);}if(anyHit)character.sukuna.SukunaDomainFx.onDomainHit(p,target,Curse.awakened(p),!target.isAlive());}
             if(age%40==0){if(VoidJourney.evolved(p))syncVoidShrine(d);fx(p,67,p.position(),Vec3.ZERO,Journey.nine(p)?1:0,1,0);Network.send(d.level,new Network.Effect(1,p.getId(),d.center,d.shrineOffset,(float)d.radius,(int)(d.end-now),SoulJourney.evolved(p)?-d.start:d.start));fx(p,25,p.position(),Vec3.ZERO,CombatSettings.voidFloor(p)?1:0,2,0);}
             if(!clash&&Curse.awakened(p)&&age%20==0){
                 fx(p,24,d.center,d.shrineOffset,(float)d.radius,40,now);
@@ -860,5 +866,5 @@ public final class Skills {
     }
     private static void detonate(ServerPlayer p,ServerLevel l,Vec3 pos,float radius){detonate(p,l,pos,radius,false);}
     private static void detonate(ServerPlayer p,ServerLevel l,Vec3 pos,float radius,boolean purple){AttackTypes.mark(AttackTypes.FIRE);Network.send(l,new Network.Effect(purple?CombatExpansionRules.FX_PURPLE:4,p.getId(),pos,Vec3.ZERO,radius,30,purple?2:l.getGameTime()));if(purple)SkillDestruction.impact(p,pos,4);l.playSound(null,pos.x,pos.y,pos.z,SoundEvents.GENERIC_EXPLODE,SoundSource.PLAYERS,3,0.7f);for(LivingEntity e:targets(l,p,pos,radius))if(e.position().distanceToSqr(pos)<=radius*radius){damage(l,p,e,16*(float)Curse.power(p)*MahoragaRules.bossDamage(e,MahoragaRules.FURNACE_MULTIPLIER),false,false);if(purple){Curse.permanentSoulFire(p,e);fx(p,CombatExpansionRules.FX_PURPLE,e.getBoundingBox().getCenter(),new Vec3(0,1,0),1,20,0);}else ignite(p,e,8);Vec3 push=e.position().subtract(pos).normalize().scale(1.5);e.push(push.x,0.4,push.z);}}
-    @SubscribeEvent public static void stop(ServerStoppedEvent e){slashes.clear();auras.clear();domains.clear();bows.clear();fires.clear();detonations.clear();cooldowns.clear();charges.clear();cleaveCharges.clear();cleaveMemory.clear();impacts.clear();meleeCuts.clear();strikes.clear();soulCuts.clear();furnaces.clear();joints.clear();rifts.clear();airCuts.clear();burns.clear();seals.clear();leaps.clear();nextRift=0;}
+    @SubscribeEvent public static void stop(ServerStoppedEvent e){slashes.clear();auras.clear();domains.clear();bows.clear();fires.clear();detonations.clear();cooldowns.clear();charges.clear();cleaveCharges.clear();cleaveMemory.clear();impacts.clear();meleeCuts.clear();strikes.clear();soulCuts.clear();furnaces.clear();joints.clear();rifts.clear();airCuts.clear();burns.clear();seals.clear();leaps.clear();nextRift=0;character.sukuna.SukunaDomainFx.clearServer();}
 }

@@ -189,6 +189,7 @@ public final class GojoCombat {
         int skill=slot>=0&&slot<GojoPlayer.SLOTS?GojoPlayer.WHEEL[slot]:-1;
         // 无量空处：领域开着时再点一次就是收起，必须先于冷却/咒力/对拼检查
         if(skill==7){toggleDomain(p);return;}
+        if(Skills.sealing(p)||character.domain.DomainSealManager.sealing(p)){CastFeedback.tell(p,"领域结印中：只能再次按领域键取消");return;}
         if(skill<0)return;
         if(!available(p,skill)){reject(p,skill);return;} // 不再静默失败：直接说明是哪一道门槛
         State s=states.computeIfAbsent(p.getUUID(),k->new State(p));

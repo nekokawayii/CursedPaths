@@ -30,6 +30,7 @@ public final class GeneratedMod {
         MinecraftForge.EVENT_BUS.register(MaidBridge.class);
         MinecraftForge.EVENT_BUS.register(GuardianPlayerSkills.class);
         MinecraftForge.EVENT_BUS.register(DomainClash.class);
+        MinecraftForge.EVENT_BUS.register(character.domain.DomainSealManager.class);
         MinecraftForge.EVENT_BUS.register(TenkaPendantSync.class);
         MinecraftForge.EVENT_BUS.register(ThousandMileChain.class);
         // 原版生命属性会把5000截为1024；两端同步提升数值容许上限。
@@ -57,6 +58,9 @@ public final class GeneratedMod {
         try{double cap=armor.getMaxValue();for(var field:net.minecraft.world.entity.ai.attributes.RangedAttribute.class.getDeclaredFields())if(field.getType()==double.class){field.setAccessible(true);if(field.getDouble(armor)==cap){field.setDouble(armor,1000000);break;}}}catch(ReflectiveOperationException ex){throw new IllegalStateException("无法启用净土守护者防御属性",ex);}
         ExpeditionContent.init(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         character.mahito.MahitoContent.init(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
+        character.shinjuku.ShinjukuEntities.init(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
+        MinecraftForge.EVENT_BUS.register(character.shinjuku.ShinjukuBattleController.class);
+        MinecraftForge.EVENT_BUS.register(character.shinjuku.ShinjukuCombatHooks.class);
         MinecraftForge.EVENT_BUS.register(ExpeditionWorldgen.class);
         MinecraftForge.EVENT_BUS.register(ExpeditionEvents.class);
         CurseRoster.init(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
@@ -74,6 +78,7 @@ public final class GeneratedMod {
         SkillSounds.init(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         Network.init();
         character.CharacterPackets.register();
+        character.shinjuku.ShinjukuPackets.register();
         // 乙骨忧太：两格轮盘的服务端效果（只登记一次，重复登记会抛异常）。
         character.CharacterCasting.registerEffect("yuta", character.yuta.YutaSkills.RIKA, character.yuta.YutaEffects::summonRika);
         character.CharacterCasting.registerEffect("yuta", character.yuta.YutaSkills.COPY, character.yuta.YutaEffects::copyMenu);
@@ -214,8 +219,16 @@ public final class GeneratedMod {
             character.yuki.YukiDomain.reset();
             character.yuki.YukiCombat.reset();
             character.hakari.HakariDomain.reset();
+            character.megumi.MegumiCombat.reset();
+            character.megumi.MegumiDomain.reset();
         });
-        character.CharacterCasting.registerEffect("megumi", character.megumi.MegumiSkills.TEN_SHADOWS, (net.minecraft.server.level.ServerPlayer p, character.CharacterSkill skill, int rank) -> Network.sendTo(p, new Network.Effect(308, p.getId(), p.position(), net.minecraft.world.phys.Vec3.ZERO, 0f, 0, 0)));
+        for (int megumiSkill : character.megumi.MegumiSkills.wheel()) {
+            character.CharacterCasting.registerEffect("megumi", megumiSkill, character.megumi.MegumiCombat::cast);
+        }
+        character.mainline.MainlineRules.registerDomain("megumi", character.megumi.MegumiSkills.DOMAIN);
+        character.CharacterCasting.registerCooldownScale("megumi", p -> character.megumi.MegumiDomain.active(p) ? 0.5 : 1.0);
+        MinecraftForge.EVENT_BUS.addListener(character.megumi.MegumiCombat::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(character.megumi.MegumiDomain::onServerTick);
         // 九十九由基·星之怒（重做版：7 非领域 + 1 保留领域）
         character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.STAR_FIST, character.yuki.YukiCombat::starFist);
         character.CharacterCasting.registerEffect("yuki", character.yuki.YukiSkills.GARUDA_WHIP, character.yuki.YukiCombat::garudaWhip);

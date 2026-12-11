@@ -38,32 +38,18 @@ public final class GojoGravityClient {
     private static void orb(BufferBuilder b,PoseStack ps,Orb orb,Vec3 camera,double time){
         Vec3 at=orb.position(),n=camera.subtract(at);double distance=n.length();if(distance<.08)return;n=n.normalize();
         Vec3 side=n.cross(new Vec3(0,1,0));if(side.lengthSqr()<1e-6)side=new Vec3(1,0,0);else side=side.normalize();
-        Vec3 up=n.cross(side).normalize();double size=orb.size(),radius=size*GojoOpticsRules.LENS_SCALE;
-        // 镜头进入球内时淡出，避免在近脸蓄力时铺满整个屏幕。
-        float fade=(float)Math.min(1,Math.max(0,(distance-size*.25)/Math.max(.2,size*.7)));
+        Vec3 up=n.cross(side).normalize();double size=orb.size();
+        // 镜头靠近球体（尤其是手上蓄力）时平滑淡出，绝不挡视线或糊白球体本体
+        float fade=(float)Math.min(1,Math.max(0,(distance-size*1.1)/Math.max(.6,size*1.4)));
         if(fade<=0)return;
-        int tint=orb.color(),pale=mix(tint,0xFFFFFF,.72f);
-        for(int i=0;i<12;i++){
-            double r0=size*i/7.0,r1=size*(i+1)/7.0;
-            float alpha=(float)(Math.exp(-Math.pow((i+.5)/7.0,2)*2.3)*.24*fade);
-            band(b,ps,at,side,up,r0,r1,tint,alpha,64);
-        }
-        band(b,ps,at,side,up,0,size*.26,pale,.8f*fade,48);
-        if(!orb.lens())return;
-        // 透镜环放在粒子球外，避免亮核把细环盖住；不拿光环冒充背景折射。
-        double pulse=1+.025*Math.sin(time*.12);
-        band(b,ps,at,side,up,radius*.97*pulse,radius*1.025*pulse,0xF5F4FF,.90f*fade,96);
-        band(b,ps,at,side,up,radius*1.025*pulse,radius*1.12*pulse,tint,.40f*fade,96);
-        band(b,ps,at,side,up,radius*1.12*pulse,radius*1.3*pulse,tint,.12f*fade,96);
-        for(int turn=0;turn<2;turn++){
-            double phase=time*(turn==0?.055:-.04)+turn*2.1,r=radius*(turn==0?1.32:1.6);
-            for(int j=0;j<48;j++){
-                double a=phase+j*Math.PI/32,z=phase+(j+1)*Math.PI/32;
-                Vec3 p=at.add(side.scale(Math.cos(a)*r)).add(up.scale(Math.sin(a)*r*.42));
-                Vec3 q=at.add(side.scale(Math.cos(z)*r)).add(up.scale(Math.sin(z)*r*.42));
-                Vec3 width=up.scale(size*.025);
-                quad(b,ps,p.subtract(width),q.subtract(width),q.add(width),p.add(width),pale,(float)(.45*Math.sin((j+.5)/48*Math.PI))*fade);
-            }
+        int tint=orb.color();
+        // 仅在球体外部绘制柔和的高饱和大气泛光（不盖住球心本体，也不画硬边矩形条；纯爱因斯坦环由 gojo_optics.fsh 后处理完成）
+        double innerStart=orb.lens()?size*0.62:size*0.58;
+        for(int i=0;i<10;i++){
+            double r0=innerStart+size*i*0.26,r1=innerStart+size*(i+1)*0.26;
+            float u=(i+0.5f)/10f;
+            float alpha=(float)(Math.exp(-u*u*3.6)*0.19*fade);
+            band(b,ps,at,side,up,r0,r1,tint,alpha,40);
         }
     }
     private static int mix(int a,int b,float t){

@@ -21,7 +21,7 @@ import org.lwjgl.opengl.GL30;
 /** 世界画面深度重建、背景折射与独立点光源；不改变游戏逻辑亮度或放置隐形方块。 */
 public final class GojoOpticsClient {
     private static final int MAX=4, MAP=48;
-    private static final float RANGE=24, INTENSITY=10;
+    private static final float RANGE=34, INTENSITY=24;
     private static final Map<String,Light> lights=new LinkedHashMap<>();
     private static final class Light {
         Vec3 pos,previous,shadowPos; float size; int color,keep; boolean lens; long last,shadowAt=-100;
@@ -60,20 +60,26 @@ public final class GojoOpticsClient {
             case DeathStar.FX_CHARGE,DeathStar.FX_FLIGHT -> put(cast+"death/"+e.seed(),e.position(),e.kind()==DeathStar.FX_CHARGE?.25f+e.size()*.4f:.8f,0x9E0629,true,8);
             case DeathStar.FX_STOP,DeathStar.FX_BURST -> lights.remove(cast+"death/"+e.seed());
             case BloodArts.FX+2 -> put(cast+"blood",e.position(),.24f+.16f*Math.max(0,Math.min(1,e.size())),0xA40928,true,8);
-            case GojoFx.BLUE -> put(orb,e.position(),e.size(),0x2580FF,true,5);
-            case GojoFx.RED -> put(orb,e.position(),e.size(),0xFF2816,false,5);
-            case GojoFx.PURPLE,GojoFx.PURPLE_TAP -> put(orb,e.position(),e.kind()==GojoFx.PURPLE_TAP?.55f:e.size(),0xAA3EFF,true,5);
+            case GojoFx.BLUE -> put(orb,e.position(),e.size(),0x0A8CFF,true,5);
+            case GojoFx.RED -> put(orb,e.position(),Math.min(0.65f,Math.max(0.38f,e.size()*0.48f)),0xFF1008,false,5);
+            case GojoFx.PURPLE,GojoFx.PURPLE_TAP -> put(orb,e.position(),e.kind()==GojoFx.PURPLE_TAP?.55f:e.size(),0xA41EFF,true,5);
             case GojoFx.BLUE_END,GojoFx.RED_END,GojoFx.PURPLE_BURST,GojoFx.PURPLE_TAP_BURST,GojoFx.BIG_BANG -> lights.remove(orb);
-            case GojoFx.CHARGE -> put(cast+"red",e.position(),.5f,0xFF2816,false,4);
-            case GojoFx.PURPLE_CHARGE,GojoFx.PURPLE_FORM -> put(cast+"purple",e.position(),e.size(),0xAA3EFF,true,e.kind()==GojoFx.PURPLE_FORM?8:4);
-            case GojoFx.BEAM -> {for(int i=0;i<3;i++)put(cast+"beam"+i,e.position().lerp(e.direction(),(i+.5)/3),.7f,0xFF2816,false,Math.min(20,e.life()));}
+            case GojoFx.CHARGE -> put(cast+"red",e.position(),.28f,0xFF1008,false,4);
+            case GojoBranches.FX_BURST_CHARGE -> put(cast+"red_burst",e.position(),.18f+.14f*Math.max(0f,Math.min(1f,e.size())),0xFF1008,false,5);
+            case GojoBranches.FX_BURST_BLAST -> {
+                Vec3 dir=e.direction().lengthSqr()<1e-5?new Vec3(0,0,1):e.direction().normalize();
+                double len=Math.max(6.0,e.size());
+                for(int i=0;i<3;i++)put(cast+"burst"+i,e.position().add(dir.scale(len*(0.22+i*0.30))),1.4f+i*0.9f,0xFF120A,false,Math.min(26,Math.max(10,e.life())));
+            }
+            case GojoFx.PURPLE_CHARGE,GojoFx.PURPLE_FORM -> put(cast+"purple",e.position(),e.size(),0xA41EFF,true,e.kind()==GojoFx.PURPLE_FORM?8:4);
+            case GojoFx.BEAM -> {for(int i=0;i<3;i++)put(cast+"beam"+i,e.position().lerp(e.direction(),(i+.5)/3),.80f,0xFF1008,false,Math.min(20,e.life()));}
             case GojoFx.PURPLE_GATHER,GojoFx.PURPLE_GATHER_SPIN -> {
                 var mc=Minecraft.getInstance();var owner=mc.level==null?null:mc.level.getEntity(e.owner());
                 Vec3 dir=owner==null?new Vec3(0,0,1):owner.getLookAngle(),side=NetBranches.side(dir);
                 double t=Math.max(0,Math.min(1,e.seed()/100.0)),a=e.kind()==GojoFx.PURPLE_GATHER_SPIN?t*Math.PI*3:0;
                 Vec3 off=side.scale(Math.cos(a)*Math.max(.12,e.size()*(1-t))).add(0,Math.sin(a)*e.size()*(1-t),0);
-                put(cast+"blue",e.position().add(off),1.5f,0x2580FF,true,3);
-                put(cast+"red",e.position().subtract(off),.9f,0xFF2816,false,3);
+                put(cast+"blue",e.position().add(off),1.4f,0x0A8CFF,true,3);
+                put(cast+"red",e.position().subtract(off),.45f,0xFF1008,false,3);
             }
             default -> {}
         }

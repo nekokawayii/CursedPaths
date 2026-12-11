@@ -25,11 +25,11 @@ public final class ShadowClient {
     public static int active(int kind){return state.active()[kind];}
     public static int seconds(int kind){return state.seconds()[kind];}
     public static void send(int operation,int kind,int count){Network.CHANNEL.sendToServer(new ShadowSystem.Request(operation,kind,count));}
-    public static void effect(ShadowSystem.Fx fx){var level=Minecraft.getInstance().level;if(level==null)return;if(effects.size()>=512)effects.remove(0);effects.add(new Effect(fx,level.getGameTime()));}
+    public static void effect(ShadowSystem.Fx fx){character.megumi.MegumiFxClient.receive(fx);}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
         if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();
         while(RECALL.consumeClick())if(mc.screen==null&&mc.player!=null&&TenShadowsClient.has())send(4,0,0);
-        while(OPEN.consumeClick())if(mc.screen==null&&mc.player!=null&&TenShadowsClient.has())mc.setScreen(new TenShadowsScreen());
+        while(OPEN.consumeClick())if(mc.screen==null&&mc.player!=null&&(TenShadowsClient.has()||character.CharacterClient.tenShadows()))mc.setScreen(new TenShadowsScreen());
         if(mc.level!=null)effects.removeIf(f->mc.level.getGameTime()-f.start>f.fx.ticks());
     }
     // 原版“进度”也默认使用 L；只在已受肉且两个键仍冲突时，把本次 L 留给收回。

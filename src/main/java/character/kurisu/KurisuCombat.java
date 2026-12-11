@@ -149,7 +149,7 @@ public final class KurisuCombat {
         if(t.getPersistentData().getLong("NpcChannelUntil")>t.level().getGameTime())return true;
         if(t.getPersistentData().getLong("FinaleCastUntil")>t.level().getGameTime())return true;
         if(t instanceof ServerPlayer sp)
-            return Skills.sealing(sp)||cn.blockforge.generated.nnnnr1201forge2.BloodArts.casting(sp);
+            return Skills.sealing(sp)||character.domain.DomainSealManager.sealing(sp)||cn.blockforge.generated.nnnnr1201forge2.BloodArts.casting(sp);
         return false;
     }
 

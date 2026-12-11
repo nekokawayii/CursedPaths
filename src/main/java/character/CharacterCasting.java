@@ -29,7 +29,7 @@ public final class CharacterCasting {
     private static final java.util.Set<String> MIND_LOCK_CASTABLE=new java.util.HashSet<>();
     public static void allowWhileMindLocked(String character,int skill) { MIND_LOCK_CASTABLE.add(character+"#"+skill); }
     private static boolean mindLockAllowed(CharacterDefinition d,int skill) {
-        return d!=null&&(MIND_LOCK_CASTABLE.contains(d.id()+"#"+skill)||character.mainline.Mainline.domainSkill(d.id(),skill));
+        return d!=null&&(MIND_LOCK_CASTABLE.contains(d.id()+"#"+skill)||character.mainline.Mainline.domainSkill(d.id(),skill)||character.domain.DomainSealManager.resolveCustomDomain(d.id(),skill)>=0);
     }
     /**
      * NPC「借用玩家技能」的统一入口：把生物包装成施术者，交给注册的 provider 走**同一套技能分派**。
@@ -77,10 +77,19 @@ public final class CharacterCasting {
         if(character.kurisu.KurisuHorn.channelCommitted(p)){p.displayClientMessage(net.minecraft.network.chat.Component.literal("天使咏唱中：无法施放其他术式"),true);return;}
         // 天国之门：领域内敌人的生得术式被封印
         if(character.kurisu.KurisuCombat.sealed(p)){p.displayClientMessage(net.minecraft.network.chat.Component.literal("天国之门：生得术式被封印（只能平A）"),true);return;}
+        // 通用领域结印期间：再按同一领域键取消结印，其他术式一律拦截
+        if(character.domain.DomainSealManager.sealing(p)){
+            if(character.domain.DomainSealManager.sealingSkill(p,id))character.domain.DomainSealManager.cancel(p,"再次按下释放键");
+            else p.displayClientMessage(Component.literal("领域结印中：无法施放其他术式，再按领域键取消"),true);
+            return;
+        }
         if(character.mainline.Mainline.domainSkill(p,id)&&DomainClash.registered(p)&&DomainClash.withdraw(p))return;
         // 主动收起先于熔断、控制、资格、咒力和冷却门槛；不能让已有赌场无法取消。
         if(character.CharacterService.hakari(p)&&id==character.hakari.HakariSkills.DOMAIN&&character.hakari.HakariDomain.active(p)){
             character.hakari.HakariDomain.close(p,"主动解除");return;
+        }
+        if(id==character.megumi.MegumiSkills.DOMAIN&&character.megumi.MegumiDomain.active(p)){
+            character.megumi.MegumiDomain.close(p,"主动解除嵌合暗翳庭");return;
         }
         if(character.CharacterService.hakari(p)&&id==character.hakari.HakariSkills.DOMAIN&&character.hakari.HakariCombat.jackpot(p))return;
         if(character.mainline.Mainline.domainSkill(p,id)&&!DomainClash.counterCasting(p)){
@@ -156,6 +165,34 @@ public final class CharacterCasting {
             character.yuki.YukiDomain.close(p,"主动解除");
             return;
         }
+        // 其余已展开领域再次按下同样立即收起，不重新进入结印/冷却
+        if("jogo".equals(definition.id())&&id==character.jogo.JogoSkills.DOMAIN&&character.jogo.JogoCombat.inDomain(p)){
+            character.jogo.JogoCombat.closeDomain(p);
+            return;
+        }
+        if("higuruma".equals(definition.id())&&id==character.higuruma.HigurumaSkills.DOMAIN&&character.higuruma.HigurumaDomain.active(p)){
+            character.higuruma.HigurumaDomain.close(p,"领域展开·诛伏赐死：收回");
+            return;
+        }
+        if("naoya".equals(definition.id())&&id==character.naoya.NaoyaSkills.DOMAIN&&character.naoya.NaoyaDomain.active(p)){
+            character.naoya.NaoyaDomain.toggle(p);
+            return;
+        }
+        if("mahito".equals(definition.id())&&id==2101&&character.domainking.SelfEmbryoDomain.active(p)){
+            character.domainking.SelfEmbryoDomain.toggle(p);
+            return;
+        }
+        if("ryu".equals(definition.id())&&id==character.ryu.RyuSkills.DOMAIN&&character.ryu.RyuDomain.isOwner(p)){
+            character.ryu.RyuDomain.close(p,"主动收起");
+            return;
+        }
+        if("uraume".equals(definition.id())&&id==character.uraume.UraumeSkills.DOMAIN&&character.uraume.UraumePalaceDomain.active(p)){
+            character.uraume.UraumePalaceDomain.close(p,"收起");
+            return;
+        }
+        if("domainking".equals(definition.id())&&character.domainking.DomainKingCombat.toggleClose(p,id)){
+            return;
+        }
         String cooldown="CharacterSkillCooldown_"+id;
         long nowTick=p.level().getGameTime();
         long remainSkill=Curse.data(p).getLong(cooldown)-nowTick;
@@ -190,7 +227,15 @@ public final class CharacterCasting {
         MeleeCombo.cancel(p);
         int rank=CharacterService.rank(p); // 先固定本次阶段，击杀升级不会在同次施法中再增伤。
         var effect=EFFECTS.get(new Key(definition.id(),id));
-        if(effect!=null){clearVolume(p,skill);effect.apply(p,skill,rank);return;}
+        if(effect!=null){
+            int domainCode=character.domain.DomainSealManager.resolveCustomDomain(definition.id(),id);
+            if(domainCode>=0){
+                final Effect eff=effect;final CharacterSkill sk=skill;final int rk=rank;
+                character.domain.DomainSealManager.start(p,id,domainCode,()->{clearVolume(p,sk);eff.apply(p,sk,rk);});
+                return;
+            }
+            clearVolume(p,skill);effect.apply(p,skill,rank);return;
+        }
         Vec3 start=p.getEyePosition(),look=p.getLookAngle(),end=start.add(look.scale(skill.range()));
         var wall=p.level().clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
         if(wall.getType()!=HitResult.Type.MISS)end=wall.getLocation();

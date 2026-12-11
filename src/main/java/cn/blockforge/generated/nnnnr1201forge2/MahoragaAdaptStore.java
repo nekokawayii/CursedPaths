@@ -105,7 +105,15 @@ public final class MahoragaAdaptStore {
             .setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(done?0xFFD24A:0xE8D8FF)),true);
         if(done){
             p.serverLevel().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE,net.minecraft.sounds.SoundSource.PLAYERS,1.6f,1.4f);
-            MahoragaVisuals.adaptAt(p.position().add(0,p.getBbHeight()*0.5,0),completedCount(p));
+            p.serverLevel().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.BELL_RESONATE,net.minecraft.sounds.SoundSource.PLAYERS,1.4f,1.15f);
+            MahoragaVisuals.send(p.serverLevel(),MahoragaVisuals.FX_ADAPT_SURGE,p.getId(),p.position().add(0,p.getBbHeight()+0.35,0),net.minecraft.world.phys.Vec3.ZERO,2.1f,22,2L);
+            MahoragaVisuals.send(p.serverLevel(),MahoragaVisuals.WHEEL_ROTATE,p.getId(),p.position(),net.minecraft.world.phys.Vec3.ZERO,Math.min(MahoragaEntity.CELLS,completedCount(p))*16,20,completedCount(p));
+            MahoragaVisuals.banner(p.serverLevel(),p.getId(),p.position(),counter.equals(TAKEN)?6:7,0,Math.min(MahoragaEntity.CELLS,completedCount(p)),0,completedCount(p));
+        }else if(next%6==0){
+            p.serverLevel().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.ANVIL_LAND,net.minecraft.sounds.SoundSource.PLAYERS,0.9f,1.15f);
+            p.serverLevel().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.BELL_RESONATE,net.minecraft.sounds.SoundSource.PLAYERS,0.85f,0.92f);
+            MahoragaVisuals.send(p.serverLevel(),MahoragaVisuals.FX_ADAPT_SURGE,p.getId(),p.position().add(0,p.getBbHeight()+0.35,0),net.minecraft.world.phys.Vec3.ZERO,1.35f,18,1L);
+            MahoragaVisuals.send(p.serverLevel(),MahoragaVisuals.WHEEL_ROTATE,p.getId(),p.position(),net.minecraft.world.phys.Vec3.ZERO,Math.min(MahoragaEntity.CELLS,completedCount(p))*16+Math.min(15,next%16),16,completedCount(p));
         }
         return true;
     }
@@ -200,7 +208,7 @@ public final class MahoragaAdaptStore {
         ally.clearRitual();
         if(ally.getMaxHealth()!=MahoragaEntity.ALLY_HEALTH)ally.resizeAllyHealth();
         if(fresh){if(!level.addFreshEntity(ally))return false;ally.emerge();}
-        ShadowSystem.fx(level,0,owner.position(),owner.position(),2,40);
+        character.megumi.MegumiFx.send(level,character.megumi.MegumiFx.MAHORAGA_DESCENT,ally.position(),owner.position(),4.8f,52);
         swapHeld(owner,VoidContent.MAHORAGA_WHEEL_RECALL.get()); // 手里的法轮 → 法轮·收回
         owner.displayClientMessage(Component.literal("友方魔虚罗已就位 · 生命 "+BalanceRules.number(ally.getMaxHealth())
             +" · 与不完全显现共享适应").setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(0xFFD24A)),true);
@@ -327,12 +335,29 @@ public final class MahoragaAdaptStore {
                 float factor=takenFactor(taken);
                 if(factor<=0f){
                     event.setAmount(0);event.setCanceled(true);
-                    MahoragaVisuals.adaptAt(wearer.position().add(0,wearer.getBbHeight()*0.5,0),completedCount(wearer));
+                    boolean partialMode=TenShadows.partial(wearer);
+                    long now=wearer.level().getGameTime();
+                    boolean shockwave=partialMode&&Curse.data(wearer).getLong("MahoPartialPulseUntil")<=now;
+                    wearer.serverLevel().playSound(null,wearer.blockPosition(),shockwave?net.minecraft.sounds.SoundEvents.BELL_RESONATE:net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,net.minecraft.sounds.SoundSource.PLAYERS,shockwave?1.5f:1.1f,shockwave?1.15f:0.8f);
+                    MahoragaVisuals.adaptAt(wearer.serverLevel(),wearer.getId(),wearer.position().add(0,wearer.getBbHeight()*0.55,0),shockwave?4.5f:1.8f,shockwave);
+                    if(shockwave){
+                        Curse.data(wearer).putLong("MahoPartialPulseUntil",now+80L);
+                        wearer.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED,40,0,false,false,true));
+                        MahoragaVisuals.banner(wearer.serverLevel(),wearer.getId(),wearer.position(),5,0,0,0,1f);
+                        for(LivingEntity near:wearer.level().getEntitiesOfClass(LivingEntity.class,wearer.getBoundingBox().inflate(4.5),e->e!=wearer&&e.isAlive()&&!friendlyTo(wearer,e)&&CombatSafety.canAffect(wearer,e))){
+                            var push=near.position().subtract(wearer.position()).multiply(1,0,1);
+                            if(push.lengthSqr()>1e-4){push=push.normalize();near.push(push.x*1.1,0.35,push.z*1.1);near.hurtMarked=true;}
+                            CombatSafety.hurt(wearer,near,wearer.serverLevel().damageSources().magic(),12f);
+                        }
+                    }
                     return;
                 }
                 event.setAmount(event.getAmount()*factor);
-                if(wearer.tickCount%20==0)wearer.displayClientMessage(Component.literal("法轮减伤 "+Math.min(taken,IMMUNE)+"/"+IMMUNE+"（当前 "+Math.round(factor*100)+"%）")
-                    .setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(0x9BE8FF)),true);
+                if(wearer.tickCount%20==0){
+                    wearer.displayClientMessage(Component.literal("法轮减伤 "+Math.min(taken,IMMUNE)+"/"+IMMUNE+"（当前 "+Math.round(factor*100)+"%）")
+                        .setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(0x9BE8FF)),true);
+                    MahoragaVisuals.send(wearer.serverLevel(),MahoragaVisuals.FX_REPEL_SHIELD,wearer.getId(),wearer.position().add(0,wearer.getBbHeight()*0.55,0),net.minecraft.world.phys.Vec3.ZERO,1.45f,12,2L);
+                }
             }
         }
         Entity attacker=event.getSource().getEntity()!=null?event.getSource().getEntity():event.getSource().getDirectEntity();
@@ -360,7 +385,8 @@ public final class MahoragaAdaptStore {
             trueDamage=true;
             try{if(CombatSafety.hurt(p,le,p.serverLevel().damageSources().genericKill(),amount))applyNoHeal(le);}finally{trueDamage=false;}
             event.setAmount(0);event.setCanceled(true);
-            MahoragaVisuals.adaptAt(le.getBoundingBox().getCenter(),completedCount(p));
+            MahoragaVisuals.send(p.serverLevel(),MahoragaVisuals.FX_TRUE_STRIKE,p.getId(),le.getBoundingBox().getCenter(),net.minecraft.world.phys.Vec3.ZERO,1.8f,12,0L);
+            p.serverLevel().playSound(null,le.blockPosition(),net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_CRIT,net.minecraft.sounds.SoundSource.PLAYERS,1.2f,1.35f);
             if(le.tickCount%20==0)p.displayClientMessage(Component.literal("法轮 · 真伤 x"+BalanceRules.number(ADAPTED_DAMAGE)+" · 目标 20 秒禁疗")
                 .setStyle(net.minecraft.network.chat.Style.EMPTY.withColor(0xFFD24A)),true);
             return;

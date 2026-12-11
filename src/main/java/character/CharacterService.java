@@ -106,10 +106,12 @@ public final class CharacterService {
         var definition=CharacterRegistry.get(id);
         if(definition==null||!p.isAlive()||p.isSpectator()||!hasBook(p))return;
         var old=selected(p);if(old!=null&&old.id().equals(id)){CharacterPackets.sync(p,true);return;}
-        if(p.isPassenger()||p.isSleeping()||Curse.active(p,"CharacterSwitchAfter")||Curse.active(p,"Combat")||Curse.active(p,"FinaleNoRecovery")||Skills.sealing(p)||Skills.sustaining(p)||GojoCombat.domainOpen(p)||BloodDomain.active(p)||GuardianPlayerSkills.sustaining(p)||FurnaceMax.active(p)||BloodArts.casting(p)||DismantleMotion.active(p)||CombatExpansion.controlled(p)||SoulCombat.suppressed(p)||Curse.burnout(p)||DeathStar.anemic(p)||DeathStar.charging(p)||PrisonSystem.locked(p)||ObserverRitual.active(p)||TenShadows.locked(p)||SixfoldFinale.active(p)||SixfoldFinale.controlled(p)||DomainClash.active(p)||GojoEntity.mindLocked(p)||Uraume.locked(p)||NetBranches.locked(p)||GuardianPlayerSkills.locked(p)) {
+        if(p.isPassenger()||p.isSleeping()||Curse.active(p,"CharacterSwitchAfter")||Curse.active(p,"Combat")||Curse.active(p,"FinaleNoRecovery")||Skills.sealing(p)||character.domain.DomainSealManager.sealing(p)||Skills.sustaining(p)||GojoCombat.domainOpen(p)||BloodDomain.active(p)||GuardianPlayerSkills.sustaining(p)||FurnaceMax.active(p)||BloodArts.casting(p)||DismantleMotion.active(p)||CombatExpansion.controlled(p)||SoulCombat.suppressed(p)||Curse.burnout(p)||DeathStar.anemic(p)||DeathStar.charging(p)||PrisonSystem.locked(p)||ObserverRitual.active(p)||TenShadows.locked(p)||SixfoldFinale.active(p)||SixfoldFinale.controlled(p)||DomainClash.active(p)||GojoEntity.mindLocked(p)||Uraume.locked(p)||NetBranches.locked(p)||GuardianPlayerSkills.locked(p)) {
             p.sendSystemMessage(Component.literal("现在不能切换角色：请收起领域，结束战斗、控制、蓄力或贫血，并等待10秒后重试。"));return;
         }
         float before=p.getHealth();
+        character.gojo.Infinity.clear(p);
+        character.megumi.MegumiDomain.close(p, null);
         CharacterBridge.stop(p);
         var current=Curse.data(p);var profiles=current.getCompound(PROFILES).copy();
         String oldId=old==null?legacyId(current):old.id();

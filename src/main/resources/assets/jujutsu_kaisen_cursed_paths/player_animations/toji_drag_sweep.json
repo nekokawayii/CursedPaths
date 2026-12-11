@@ -1,0 +1,23 @@
+{
+ "name": "toji_drag_sweep",
+ "author": "jujutsu_kaisen_cursed_paths",
+ "description": "Toji low shoulder drag windup into wide violent sweep",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 24,
+  "stopTick": 24,
+  "isLoop": false,
+  "returnTick": 0,
+  "nsfw": false,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   { "tick": 0, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } },
+   { "tick": 3, "body": { "x": 32, "y": -48, "z": -16 }, "leftArm": { "x": -45, "y": -12, "z": -16 }, "rightArm": { "x": 58, "y": 20, "z": 22 } },
+   { "tick": 9, "body": { "x": 38, "y": -62, "z": -20 }, "leftArm": { "x": -52, "y": -16, "z": -20 }, "rightArm": { "x": 72, "y": 28, "z": 26 } },
+   { "tick": 12, "body": { "x": 26, "y": 85, "z": 16 }, "leftArm": { "x": -72, "y": 16, "z": -54 }, "rightArm": { "x": -102, "y": -28, "z": 58 } },
+   { "tick": 16, "body": { "x": 22, "y": 72, "z": 10 }, "leftArm": { "x": -64, "y": 12, "z": -42 }, "rightArm": { "x": -90, "y": -20, "z": 44 } },
+   { "tick": 24, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } }
+  ]
+ }
+}

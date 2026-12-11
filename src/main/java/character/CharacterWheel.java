@@ -31,7 +31,7 @@ public final class CharacterWheel extends Screen {
     private int[] branches(){
         if(!gojo())return new int[0];
         if(current==34)return new int[]{GojoBranches.SINGULARITY,GojoBranches.TEAR,GojoBranches.METEOR,GojoBranches.SURROUND};
-        if(current==35)return new int[]{GojoBranches.HEAVY,GojoBranches.TURBULENCE};
+        if(current==35)return new int[]{GojoBranches.HEAVY,GojoBranches.TURBULENCE,GojoBranches.BURST};
         if(current==40)return new int[]{GojoBranches.BRAINDEAD};
         return new int[0];
     }

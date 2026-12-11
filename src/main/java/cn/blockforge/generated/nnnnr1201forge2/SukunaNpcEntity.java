@@ -67,6 +67,7 @@ public class SukunaNpcEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
+        if (getPersistentData().getBoolean(character.shinjuku.ShinjukuConfig.TAG_BATTLE_ACTIVE)) return;
         if (getPersistentData().getBoolean("PossessedSukuna")) return; // 夺舍体只由 AI 近战，不出咒具连招
         if (!getPersistentData().getBoolean("SukunaTrueForm")) return;
         if (level().getGameTime() % 100 == 0) syncTrueForm();   // 重连/远处玩家补同步

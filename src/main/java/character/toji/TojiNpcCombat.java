@@ -61,19 +61,62 @@ public final class TojiNpcCombat {
     public static void tick(NpcBridge.NpcActor actor, LivingEntity target, List<Integer> allowed) {
         spearTick(actor);
         chainTick(actor, target);
-        TojiQte.clearExpired(actor,actor.level().getGameTime());
-        if(!TojiCombat.allowed(actor))return;
-        TojiQte.autoWindow(actor,target);
-        if(!TojiQte.inCombo(actor))return;
-        int start=Math.floorMod(Curse.data(actor).getInt("TojiNpcCursor"),Math.max(1,allowed.size()));
-        // 有弹幕先弹反，攒满三次完美闪避后才允许处决。
-        if(allowed.contains(16)&&cast(actor,16))return;
-        if(allowed.contains(20)&&TojiQte.perfectCount(actor)>=TojiQte.PERFECT_PER_EXECUTE&&cast(actor,20))return;
-        for(int i=0;i<allowed.size();i++){
-            int index=(start+i)%allowed.size();int combo=allowed.get(index);
-            if(combo==16||combo==20)continue;
-            if(cast(actor,combo)){Curse.data(actor).putInt("TojiNpcCursor",(index+1)%allowed.size());return;}
+        TojiQte.clearExpired(actor, actor.level().getGameTime());
+        if (!TojiCombat.allowed(actor)) return;
+        // 正在演完快慢刀蓄势/多段连击时不强行打断，让 NPC 完整呈现快慢节奏
+        if (TojiCombat.isBusy(actor)) return;
+        // 近战贴身时穿插魂游 6 段平 A（1A~6A），并在高段数（2~6 段）自动按段数派生连招！
+        if (target != null && actor.mob.distanceToSqr(target) <= 20.0 && actor.mob.hasLineOfSight(target)) {
+            int stage = TojiCombat.currentNormalStage(actor);
+            int stepCount = Curse.data(actor).getInt("TojiNpcNormalStep");
+            if (stage >= 2 && stepCount % 3 == 2) {
+                int[] branches = {
+                    TojiRules.KIND_STAGE_BRANCH_K,
+                    TojiRules.KIND_STAGE_BRANCH_H,
+                    TojiRules.KIND_DASH_CHAIN,
+                    TojiRules.KIND_STAGE_BRANCH_J
+                };
+                int branch = branches[Math.floorMod(stepCount / 3, branches.length)];
+                if (TojiCombos.fireByStage(actor, stage, branch)) {
+                    TojiCombat.resetNormalStage(actor);
+                    Curse.data(actor).putInt("TojiNpcNormalStep", stepCount + 1);
+                    if (actor.mob instanceof Mob m) m.swing(InteractionHand.MAIN_HAND);
+                    return;
+                }
+            }
+            if (stepCount % 2 == 0 && TojiCombat.normalAttack(actor)) {
+                Curse.data(actor).putInt("TojiNpcNormalStep", stepCount + 1);
+                if (actor.mob instanceof Mob m) m.swing(InteractionHand.MAIN_HAND);
+                return;
+            }
+            Curse.data(actor).putInt("TojiNpcNormalStep", stepCount + 1);
         }
+        TojiQte.autoWindow(actor, target);
+        if (!TojiQte.inCombo(actor)) return;
+        List<Integer> pool = expandPool(allowed);
+        int start = Math.floorMod(Curse.data(actor).getInt("TojiNpcCursor"), Math.max(1, pool.size()));
+        // 有弹幕先弹反，攒满三次完美闪避后才允许处决。
+        if (pool.contains(16) && cast(actor, 16)) return;
+        if (pool.contains(20) && TojiQte.perfectCount(actor) >= TojiQte.PERFECT_PER_EXECUTE && cast(actor, 20)) return;
+        for (int i = 0; i < pool.size(); i++) {
+            int index = (start + i) % pool.size();
+            int combo = pool.get(index);
+            if (combo == 16 || combo == 20) continue;
+            if (cast(actor, combo)) { Curse.data(actor).putInt("TojiNpcCursor", (index + 1) % pool.size()); return; }
+        }
+    }
+
+    /** 默认全技能池（含 1~20）自动同步纳入 21~24 快慢刀连招，不改动外部 NpcLoadout 公共框架。 */
+    private static List<Integer> expandPool(List<Integer> allowed) {
+        if (allowed.size() < 20 || !allowed.contains(1) || !allowed.contains(20)) return allowed;
+        java.util.ArrayList<Integer> merged = new java.util.ArrayList<>(allowed.size() + 4);
+        // 把快慢刀 21~24 交错插入轮换，实战节奏更有张力
+        merged.add(21);
+        merged.add(22);
+        merged.add(23);
+        merged.add(24);
+        merged.addAll(allowed);
+        return merged;
     }
     public static boolean cast(NpcBridge.NpcActor actor,int combo) {
         if(!actor.characterId.equals("toji") || !(actor.mob instanceof Mob mob) || mob.isNoAi()

@@ -4,27 +4,27 @@ package cn.blockforge.generated.nnnnr1201forge2;
 public final class TenShadowRules {
     public static final int BLACK=0,WHITE=1,TOTALITY=2,NUE=3,TOAD=4,SERPENT=5,ELEPHANT=6,RABBIT=7,DEER=8,OX=9,TIGER=10,COUNT=11;
     public static final int INITIAL=(1<<BLACK)|(1<<WHITE),ALL=(1<<COUNT)-1;
-    public static final int BALANCE_VERSION=131,MEGUMI_KINDS=2,OX_AIM_TICKS=20,OX_CHARGE_TICKS=50,OX_RECOVERY_TICKS=50;
+    public static final int BALANCE_VERSION=132,MEGUMI_KINDS=2,OX_AIM_TICKS=18,OX_CHARGE_TICKS=54,OX_RECOVERY_TICKS=36;
     public static final String[] IDS={"dog_black","dog_white","dog_totality","nue","toad","serpent","elephant","rabbit","deer","ox","tiger"};
     public static final String[] NAMES={"玉犬黑","玉犬白","玉犬浑","鵺","虾蟇","大蛇","满象","脱兔","円鹿","贯牛","虎葬"};
     public static final String[] DETAILS={
-        "近身撕咬，攻击强；黑白玉犬可以同时存在",
-        "高速游击；标记自身55格内所有已加载生物",
-        "继承黑犬强攻与白犬游击侦察，生命攻击速度翻倍，忽视65%护甲",
-        "空中盘旋、带电俯冲；高空雷击周围敌人",
-        "吐舌缠绕，双方定身2秒；最多同时5只",
-        "高生命、高护甲、低伤害；嘲讽周围敌人",
-        "高咒力消耗；水浪击退与高压水枪交替",
-        "不攻击，薄血嘲讽；每批1至30只，无总数上限",
-        "原地停留；每秒自疗2点并治疗50格内主人2点；调服时8格伤害圈",
-        "自动瞄准敌人，蓄力1秒后直线冲撞；伤害随距离增加，最高3倍",
-        "高攻高速厚血；每秒消耗300咒力，耗尽自动收回"};
-    private static final double[] HEALTH={40,30,80,60,36,160,140,2,80,100,150};
-    private static final double[] DAMAGE={5,3.5,10,6,2,3,12,0,0,7,14};
-    private static final double[] SPEED={.32,.36,.72,.32,.25,.20,.20,.36,0,.38,.38};
-    private static final double[] ARMOR={3,2,6,3,2,14,8,0,5,8,8};
-    private static final int[] DURATION={240,240,300,240,180,300,180,180,240,180,180};
-    private static final int[] COST={60,60,120,180,100,250,1200,8,350,300,600};
+        "影跃突袭+强力撕咬；黑白玉犬可同时在场，战死自动继承为玉犬浑",
+        "高速影跃游击；55格广域侦察标记所有生物并协同突袭",
+        "继承黑白玉犬之力：高血高攻、影跃黑金破甲裂爪（无视65%护甲）+凋零流血",
+        "高空盘旋召唤苍白电紫连锁天雷风暴（附带麻痹）并俯冲电击",
+        "影舌螺旋拉拽+双向定身2.5秒打断动作；最多同时5只",
+        "高生命高护甲；周期潜影破土冲天咬噬（高抛+剧毒虚弱）并嘲讽周围敌人",
+        "高压立体水瀑炮与震地重踏巨浪交替，附带强击退与大范围冲击波",
+        "薄血影雾诱敌：周期释放黑影迷雾致盲并减速近敌，每批1至30只无上限",
+        "反转正能量结界：每秒自疗并治疗50格内主人4点、驱散主人负面状态并灼烧近身咒灵",
+        "猩黑影焰蓄力直线冲撞，沿途引爆震地波并击飞穿阵，最高3.5倍毁灭伤害",
+        "狂暴高攻高速厚血，释放黑红交叉范围裂爪；每秒维持120咒力"};
+    private static final double[] HEALTH={55,45,130,85,55,220,220,4,140,170,240};
+    private static final double[] DAMAGE={8,6,18,10,4,9,20,0,0,14,24};
+    private static final double[] SPEED={.34,.38,.74,.34,.27,.22,.22,.38,0,.40,.42};
+    private static final double[] ARMOR={4,3,8,4,3,16,10,0,6,10,10};
+    private static final int[] DURATION={240,240,300,240,180,300,200,180,240,200,200};
+    private static final int[] COST={60,60,120,150,80,200,480,6,260,240,420};
     public static boolean valid(int kind){return kind>=0&&kind<COUNT;}
     public static boolean dog(int kind){return kind==BLACK||kind==WHITE;}
     public static boolean canSummon(int mask,int kind,int active){return valid(kind)&&(mask&(1<<kind))!=0&&active<limit(kind);}
@@ -43,11 +43,11 @@ public final class TenShadowRules {
     public static double damage(int kind,int stage,boolean pack){return DAMAGE[kind]*growth(stage)*(pack?8:1);}
     public static double speed(int kind,int stage){return SPEED[kind]*(1+Math.max(0,Math.min(10,stage))*.015);}
     public static double armor(int kind){return ARMOR[kind];}
-    public static double oxMultiplier(double distance){return 1+Math.min(2,Math.max(0,distance)*.05);}
-    public static boolean oxFinished(int ticks,double distance,boolean collision){return ticks<=0||distance>=40||collision;}
-    public static float deerHeal(){return 2;}
+    public static double oxMultiplier(double distance){return 1+Math.min(2.5,Math.max(0,distance)*.065);}
+    public static boolean oxFinished(int ticks,double distance,boolean collision){return ticks<=0||distance>=44||collision;}
+    public static float deerHeal(){return 4;}
     public static boolean deerAuraRange(double distanceSqr){return distanceSqr>=0&&distanceSqr<=64;}
-    public static float deerAuraDamage(int stage,boolean pack){return (float)(2*growth(stage)*(pack?8:1));}
+    public static float deerAuraDamage(int stage,boolean pack){return (float)(4*growth(stage)*(pack?8:1));}
     public static double megumiHealth(boolean pack){return pack?60000:750;}
     private TenShadowRules(){}
 }

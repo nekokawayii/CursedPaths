@@ -39,7 +39,7 @@ public final class FurnaceMaxClient {
     /** 不抢占 key 的句柄：新旧发射器**重叠存活**，各自到点自然消失。
      *  长驻形状（弓脊、火柱内核、镀色光雾）必须这么刷，否则"边建边停"会出现间隙（看起来就是时有时无）。 */
     private record Spare(PhotonFx.Handle handle,long end,String group){}
-    private static final class Charge{int owner;Vec3 pos=Vec3.ZERO;Vec3 dir=new Vec3(0,0,1);float progress;long end;}
+    private static final class Charge{int owner;Vec3 pos=Vec3.ZERO;Vec3 dir=new Vec3(0,0,1);float progress;float prevProgress;long end;}
     private static final class Field{
         int owner;Vec3 center=Vec3.ZERO;long start;long holdUntil;long collapseFrom;int collapseTicks=COLLAPSE_TICKS;
         double intensity;boolean wiped;
@@ -48,6 +48,8 @@ public final class FurnaceMaxClient {
     private static final class Ball{Vec3 center;long from;}
     private static final class Burn{int entity;long end;Vec3 at=Vec3.ZERO;double height=1.8;}
     private static final Map<Integer,Charge> charges=new LinkedHashMap<>();
+    private static final Map<Integer,Long> releases=new LinkedHashMap<>();
+    private static final int RELEASE_TICKS=12;
     private static final Map<Integer,Field> fields=new LinkedHashMap<>();
     private static final List<Pillar> pillars=new ArrayList<>();
     private static final List<Ball> balls=new ArrayList<>();
@@ -56,10 +58,22 @@ public final class FurnaceMaxClient {
     private static final Map<String,Long> throttled=new HashMap<>();
     private static final Random random=new Random();
     private static long time;
-    /** 蓄力时的 FOV 倍数（用户要求：**不减** FOV，反而放大 2 倍）。 */
-    private static double fovBoost=1,SEEK_FOV=2.0;
-    /** 蓄力期间是否已把视角切成第三人称（射出/中断的那一刻切回第一人称）。 */
+    /** 蓄力时的 FOV 倍数（温和广角 1.18 倍并封顶 125°，彻底杜绝 FOV >= 180° 投影翻转黑屏）。 */
+    private static double fovBoost=1,SEEK_FOV=1.18;
+    /** 蓄力期间是否已把视角切成第三人称（射出余韵结束或中断时切回第一人称）。 */
     private static boolean thirdPerson;
+
+    public static boolean posing(int ownerId){return charges.containsKey(ownerId)||releases.containsKey(ownerId);}
+    public static float poseProgress(int ownerId,float partial){
+        Charge c=charges.get(ownerId);
+        if(c==null)return 1.0f;
+        return Math.max(0f,Math.min(1f,c.prevProgress+(c.progress-c.prevProgress)*partial));
+    }
+    public static float releaseProgress(int ownerId,float partial){
+        Long born=releases.get(ownerId);
+        if(born==null)return -1f;
+        return Math.max(0f,Math.min(1f,(time-born+partial)/(float)RELEASE_TICKS));
+    }
 
     // ------------------------------------------------------------------ 句柄生命周期
     /** 重叠刷新：只登记，不去停上一个（到点自然过期）。 */
@@ -83,7 +97,9 @@ public final class FurnaceMaxClient {
         }
         for(Spare s:spares)PhotonFx.stop(s.handle());
         spares.clear();throttled.clear();
-        charges.clear();fields.clear();pillars.clear();balls.clear();burns.clear();time=0;
+        charges.clear();releases.clear();fields.clear();pillars.clear();balls.clear();burns.clear();time=0;
+        fovBoost=1.0;
+        FurnaceMaxRenderer.clear();
     }
 
     // ------------------------------------------------------------------ 收包
@@ -91,29 +107,33 @@ public final class FurnaceMaxClient {
         if(Minecraft.getInstance().level==null)return;
         if(e.kind()==FurnaceMax.FX_CHARGE){
             if(e.life()>0){
+                releases.remove(e.owner());
                 Charge c=charges.computeIfAbsent(e.owner(),k->new Charge());
                 c.owner=e.owner();c.pos=e.position();
                 if(e.direction().lengthSqr()>1e-6)c.dir=e.direction();
-                c.progress=Math.max(0f,Math.min(1f,e.size()));c.end=time+e.life()+2;
+                c.prevProgress=c.progress;
+                c.progress=Math.max(0f,Math.min(1f,e.size()));c.end=time+e.life()+8;
+                FurnaceMaxRenderer.syncCharge(e.owner(),c.pos,c.dir,c.progress,e.life());
                 Field f=fields.computeIfAbsent(e.owner(),k->new Field());
                 if(f.start==0)f.start=time;
                 f.owner=e.owner();f.center=e.position();f.holdUntil=time+e.life();f.collapseFrom=0;
                 f.collapseTicks=COLLAPSE_TICKS;f.wiped=false;
             }else{
-                charges.remove(e.owner());
+                Charge prev=charges.remove(e.owner());
+                if(prev!=null&&prev.progress>=0.92f)releases.put(e.owner(),time);
+                FurnaceMaxRenderer.stopCharge(e.owner());
                 wipeGroup("bow/"+e.owner()+"/");
                 collapse(e.owner(),COLLAPSE_TICKS);
             }
             return;
         }
-        if(e.kind()==FurnaceMax.FX_SHOT){   // 弓矢：亮柱 + 金线 + 火团尾迹
-            if(!PhotonFx.ready())return;
+        if(e.kind()==FurnaceMax.FX_SHOT){   // 立体火焰长箭 + 火星尾迹
+            releases.putIfAbsent(e.owner(),time);
             Vec3 at=e.position(),dir=e.direction().lengthSqr()<1e-6?new Vec3(0,0,1):e.direction().normalize();
-            spawn("shot/",PhotonFx.beam(at.subtract(dir.scale(5.0)),at.add(dir.scale(2.6)),1.1,6),8);
-            PhotonFx.ray(at,4.6,0.045,1.7,GOLD,BLOOM_GOLD,true,3,6,44,2.2);
-            flameCluster(at,0.95,3.0);
-            flameCluster(at.subtract(dir.scale(2.6)),0.8,2.4);
-            if(time%2==0)PhotonFx.spark(at,3.2,2.6,FIRE,BLOOM_FIRE,GLOW,true,2,6,34,1.1);
+            FurnaceMaxRenderer.addShot(at,dir);
+            if(!PhotonFx.ready())return;
+            PhotonFx.ray(at,3.2,0.035,1.4,GOLD,BLOOM_GOLD,true,2,5,24,1.6);
+            if(time%2==0)PhotonFx.spark(at,2.0,1.6,FIRE,BLOOM_FIRE,GLOW,true,2,5,22,0.9);
             return;
         }
         if(e.kind()==FurnaceMax.FX_BLAST){
@@ -121,7 +141,7 @@ public final class FurnaceMaxClient {
             wipeGroup("bow/"+e.owner()+"/");
             collapse(e.owner(),FAST_COLLAPSE);
             wipeField(e.owner());
-            balls.add(newBall(playerCenter(e.owner(),e.position())));
+            FurnaceMaxRenderer.addBlast(e.position(),e.life()>0?e.life():FurnaceMax.BLAST_PHASE_TICKS,e.seed());
             blast(e.position());
             return;
         }
@@ -134,18 +154,22 @@ public final class FurnaceMaxClient {
         }
         if(e.kind()==FurnaceMax.FX_PILLAR){
             if(e.life()>0){
+                FurnaceMaxRenderer.syncPillar(e.owner(),e.position(),e.life(),e.seed());
                 Pillar found=findPillar(e.owner(),e.position());
                 if(found==null){
                     found=new Pillar();found.owner=e.owner();found.center=e.position();
-                    found.born=time;found.end=time+FurnaceMax.PILLAR_TICKS;   // 创建即锁定 15 秒
+                    int rem=Math.min(e.life(),FurnaceMax.PILLAR_TICKS);
+                    found.born=time-(FurnaceMax.PILLAR_TICKS-rem);
+                    found.end=time+rem;
                     pillars.add(found);
+                    Client.shake(16);Client.flash(6);
                 }else{
                     found.end=Math.max(found.end,time+Math.min(e.life(),FurnaceMax.PILLAR_TICKS));
                 }
             }else{
-                // 收尾包只在"确实烧满了"时才认，任何异常都不能把火柱提前掐掉
                 Pillar q=findPillar(e.owner(),e.position());
-                if(q!=null&&time-q.born>=FurnaceMax.PILLAR_TICKS-30)finishPillar(q);
+                if(q!=null)finishPillar(q);
+                else FurnaceMaxRenderer.removePillar(e.owner(),e.position());
             }
             return;
         }
@@ -157,6 +181,7 @@ public final class FurnaceMaxClient {
     /** 火柱烧完：收掉所有柱体句柄并在柱底生成红球。 */
     private static void finishPillar(Pillar q){
         wipeGroup("pillar/"+q.owner+"/");
+        FurnaceMaxRenderer.removePillar(q.owner,q.center);
         pillars.remove(q);
         balls.add(newBall(q.center.add(0,1,0)));
     }
@@ -181,12 +206,12 @@ public final class FurnaceMaxClient {
         if(Minecraft.getInstance().level==null){clear();return;}
         time++;
         spares.removeIf(s->{if(time>=s.end()){PhotonFx.stop(s.handle());return true;}return false;});
-        // FOV：蓄力期间放大到 2 倍，每刻 8% 平滑（约 1 秒到位）
+        releases.entrySet().removeIf(en->time-en.getValue()>RELEASE_TICKS);
         var local=Minecraft.getInstance().player;
-        boolean chargingNow=local!=null&&charges.containsKey(local.getId());
+        boolean chargingNow=local!=null&&posing(local.getId());
         double fovTarget=chargingNow?SEEK_FOV:1.0;
         fovBoost+=(fovTarget-fovBoost)*0.08;
-        // 视角：蓄力时切第三人称，射出（或中断）的那一瞬切回第一人称
+        // 视角：蓄力与射出余韵期间切第三人称，结束后切回第一人称
         if(chargingNow&&!thirdPerson){
             thirdPerson=true;
             Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
@@ -197,7 +222,9 @@ public final class FurnaceMaxClient {
         var player=Minecraft.getInstance().player;
         for(Iterator<Charge> it=charges.values().iterator();it.hasNext();){
             Charge c=it.next();
-            if(time>c.end){it.remove();continue;}
+            c.prevProgress=c.progress;
+            c.progress=Math.min(1f,c.progress+1f/FurnaceMax.CHARGE_TICKS);
+            if(time>c.end){FurnaceMaxRenderer.stopCharge(c.owner);it.remove();continue;}
             Vec3 pos=c.pos,dir=c.dir;
             if(player!=null&&player.getId()==c.owner){pos=player.position();dir=player.getLookAngle();}
             drawBow(c.owner,pos,dir,c.progress);
@@ -246,12 +273,13 @@ public final class FurnaceMaxClient {
             if(player.position().distanceToSqr(f.center)<=reach*reach)k=Math.max(k,f.intensity);
         }
         for(Ball b:balls)if(player.position().distanceToSqr(b.center)<=256)k=Math.max(k,0.3);
+        k=Math.max(k,FurnaceMaxRenderer.atmosphereIntensity(player.position()));
         return k;
     }
-    /** 蓄力期间 FOV ×{@link #SEEK_FOV}（2 倍）：视野拉宽，不是缩窄。 */
+    /** 蓄力期间温和广角（封顶 125°，彻底防止投影矩阵奇异黑屏）。 */
     public static void fov(net.minecraftforge.client.event.ViewportEvent.ComputeFov e){
-        if(Math.abs(fovBoost-1)<0.01)return;
-        e.setFOV(e.getFOV()*(float)fovBoost);
+        if(Math.abs(fovBoost-1)<0.005)return;
+        e.setFOV(Math.min(125.0,e.getFOV()*fovBoost));
     }
     /** 雾色向橙金靠拢（比上一版轻，避免"糊屏"）。 */
     public static void fog(net.minecraftforge.client.event.ViewportEvent.ComputeFogColor e){
@@ -265,50 +293,12 @@ public final class FurnaceMaxClient {
     /** 屏幕橙染已按要求删除（蓄力的光污染）。 */
     public static void overlay(GuiGraphics g){}
 
-    // ------------------------------------------------------------------ 蓄力：左侧凝成火弓
-    /** 火**一团一团**凝成弓：点位都在玩家的**左手边**，颜色/大小/上飘都带抖动＝燃烧感。
-     *  **不在玩家身上放任何光雾**，只留一点收束金线，不挡视野。 */
+    // ------------------------------------------------------------------ 蓄力零星火星点缀（立体手心火焰/拉面条/火焰弓主体由 FurnaceMaxRenderer 绘制）
     private static void drawBow(int owner,Vec3 pos,Vec3 look,float progress){
-        if(time%2!=0||!PhotonFx.ready())return;
+        if(time%4!=0||!PhotonFx.ready())return;
         Vec3 fwd=look.lengthSqr()<1e-6?new Vec3(0,0,1):look.normalize();
-        Vec3 right=fwd.cross(new Vec3(0,1,0));
-        if(right.lengthSqr()<1e-4)right=new Vec3(1,0,0);
-        right=right.normalize();
-        Vec3 left=right.scale(-1);                     // 玩家左手边
-        Vec3 vertical=right.cross(fwd).normalize();     // 弓臂方向（竖直）
-        double h=BOW_HEIGHT*Math.max(0.18,progress);
-        double bulge=h*0.17;                            // 弓弧深度：随弓一起放大
-        // 弓面**垂直于视线**（弓背朝左 / 弦朝玩家）：从背后看才是清清楚楚一张弓，
-        // 而不是顺着视线的一条竖线——上一版"看不出来是弓"的主因就在这里。
-        Vec3 center=pos.add(0,1.15,0).add(left.scale(1.2)).add(fwd.scale(0.5));
-        Vec3 tipTop=center.add(vertical.scale(h*0.5)),tipBottom=center.subtract(vertical.scale(h*0.5));
-        Vec3 belly=center.add(left.scale(bulge));       // 弓背（弧顶）
-        double cs=0.85+0.55*progress;                   // 单团火的大小（随蓄力更粗）
-        // 飞进来的火团：从弓心外沿径向飞入（"凝成"的过程），范围与密度都加大
-        spawn("bow/"+owner+"/in",PhotonFx.blobsSoft(center,h*0.50+2*progress,0.34,0.55,FIRE,-2.0,0,26,4,7),11);
-        // 弓臂：两条二次贝塞尔弧（上稍→弓背、弓背→下稍），各 9 团
-        for(int half=0;half<2;half++){
-            Vec3 a=half==0?tipTop:belly,b=half==0?belly:tipBottom;
-            Vec3 ctrl=half==0?center.add(vertical.scale(h*0.30)).add(left.scale(bulge*0.62))
-                            :center.subtract(vertical.scale(h*0.30)).add(left.scale(bulge*0.62));
-            for(int i=0;i<=8;i++){
-                double t=i/8.0,mt=1-t;
-                Vec3 at=a.scale(mt*mt).add(ctrl.scale(2*mt*t)).add(b.scale(t*t));
-                bowCluster(at,cs,3.4);
-            }
-        }
-        // 弓弦：从上稍到下稍的直线（在弓背右侧＝靠玩家这一侧），中点被拉后 draw 格（拉弓）
-        double draw=bulge*0.95*progress;
-        Vec3 nock=center.add(right.scale(draw*0.9));
-        for(int half=0;half<2;half++){
-            Vec3 a=half==0?tipTop:tipBottom;
-            for(int i=1;i<=7;i++)bowCluster(a.lerp(nock,i/7.0),cs*0.7,1.7);   // 弦：更细
-        }
-        bowCluster(nock,cs*0.9,2.0);
-        // 搭在弦上的箭：从弦中段沿瞄准方向伸出
-        bowCluster(nock.add(fwd.scale(h*0.14)),cs*0.9,2.2);
-        bowCluster(nock.add(fwd.scale(h*0.30+1.2*progress)),cs*0.8,2.4);
-        // 外圈火环 / 金色火星**已删**：蓄力粒子不发光（用户："太亮了"）
+        Vec3 handArea=pos.add(0,1.32,0).add(fwd.scale(0.85));
+        PhotonFx.spark(handArea,0.55+0.45*progress,0.18,GOLD,BLOOM_GOLD,GLOW,true,1,5,8,0.35);
     }
     /** 一小团火：大小/颜色随机 + 轻微外扩 + 上飘火星＝燃烧感。 */
     private static void flameCluster(Vec3 at,double size,double rate){
@@ -331,44 +321,24 @@ public final class FurnaceMaxClient {
         if(f.wiped)return;   // 光雾已移除：保留接口，收拢逻辑改由 intensity 驱动雾色
     }
 
-    // ------------------------------------------------------------------ 火柱＝"停在爆炸那一瞬间"15 秒（密集度 ×X）
-    /** **不是火球**：这 15 秒是"冻结的爆炸瞬间"——固定半径的多道火环 + 静止的放射火线 +
-     *  铺满爆炸范围的层层火壳 + 地面火海，中心尽量不堆实心球；密度按夸张系数 {@link #X} 堆。 */
+    // ------------------------------------------------------------------ 阶段二辅助：柱底火浪与升腾余烬（3D 冲天火柱/焰带/丝线由 FurnaceMaxRenderer 渲染）
     private static void drawPillar(Pillar q){
         if(!PhotonFx.ready())return;
-        double remaining=Math.max(0,q.born+FurnaceMax.PILLAR_TICKS-time);
+        double remaining=Math.max(0,q.end-time);
         double k=Math.min(1,remaining/FurnaceMax.PILLAR_TICKS);
-        double shrink=k<0.16?k/0.16:1;               // 只有最后 ~2.4 秒整体收缩
-        if(time%4==0){
-            // 冻结的九道火环（半径固定，不扩散）
-            for(int i=1;i<=9;i++){
-                double r=FurnaceMax.BLAST_RADIUS*i/9.0*shrink;
-                spawn("pillar/"+q.owner+"/ring",PhotonFx.ring(q.center.add(0,2+ (i%3),0),r,0.12,
-                    i%2==0?0xFF6A14:0xFFC24A,BLOOM_FIRE,Math.max(30,r*1.1*X),8,14),16);
+        double shrink=k<0.15?k/0.15:1;
+        // 柱底少量翻涌火团与沿火柱上升的零星火星（避免糊屏，突出 3D 冲天火柱与橙色丝线轮廓）
+        if(time%3==0){
+            for(int i=0;i<5;i++){
+                double a=random.nextDouble()*Math.PI*2,r=6+random.nextDouble()*34*shrink;
+                flameCluster(q.center.add(Math.cos(a)*r,0.8+random.nextDouble()*4.0,Math.sin(a)*r),0.75+0.35*k,1.1);
             }
-            // 静止的放射火线（speed=0：不飞、不扩散，就是"卡住的那一刻"）——六层
-            spawn("pillar/"+q.owner+"/line1",PhotonFx.lines(q.center.add(0,3,0),14*shrink,0.06,2.6,GOLD,BLOOM_GOLD,0,0,(int)(150*X),8,16,false),22);
-            spawn("pillar/"+q.owner+"/line2",PhotonFx.lines(q.center.add(0,3,0),30*shrink,0.09,3.6,DEEP,BLOOM_FIRE,0,0,(int)(120*X),10,20,false),26);
-            spawn("pillar/"+q.owner+"/line3",PhotonFx.lines(q.center.add(0,3,0),60*shrink,0.12,5.0,0xA0FF6A14,BLOOM_FIRE,0,0,(int)(90*X),12,22,false),28);
-            spawn("pillar/"+q.owner+"/line4",PhotonFx.lines(q.center.add(0,6,0),90*shrink,0.14,6.0,0x80FF3A10,BLOOM_FIRE,0,0,(int)(70*X),12,24,false),30);
-            spawn("pillar/"+q.owner+"/line5",PhotonFx.lines(q.center.add(0,10,0),22*shrink,0.05,2.0,0xFFFFFFFF,BLOOM_GOLD,0,0,(int)(60*X),8,14,false),22);
-            spawn("pillar/"+q.owner+"/line6",PhotonFx.lines(q.center.add(0,1,0),8*shrink,0.04,1.2,0xFFFFE0A8,BLOOM_GOLD,0,0,(int)(80*X),6,12,false),20);
-            // 层层火壳（空心，不是中心实心球）
-            spawn("pillar/"+q.owner+"/shell1",PhotonFx.blobs(q.center.add(0,4,0),20*shrink,2.2,2.6,FIRE_HOT,BLOOM_FIRE,0,0,(int)(160*X),8,12),20);
-            spawn("pillar/"+q.owner+"/shell2",PhotonFx.blobs(q.center.add(0,4,0),36*shrink,2.8,3.2,FIRE,BLOOM_FIRE,0,0,(int)(180*X),8,14),22);
-            spawn("pillar/"+q.owner+"/shell3",PhotonFx.blobs(q.center.add(0,5,0),52*shrink,3.4,3.8,FIRE,BLOOM_FIRE,0,0,(int)(140*X),10,14),24);
-            spawn("pillar/"+q.owner+"/shell4",PhotonFx.blobs(q.center.add(0,7,0),70*shrink,4.0,4.4,0xB0FF3A10,BLOOM_FIRE,0,0,(int)(100*X),10,16),26);
-            spawn("pillar/"+q.owner+"/shell5",PhotonFx.blobs(q.center.add(0,9,0),92*shrink,4.6,5.0,0x90FF2A08,BLOOM_FIRE,0,0,(int)(70*X),12,18),28);
+            double sa=random.nextDouble()*Math.PI*2,sr=12+random.nextDouble()*14*shrink;
+            double sy=8+random.nextDouble()*95*shrink;
+            PhotonFx.spark(q.center.add(Math.cos(sa)*sr,sy,Math.sin(sa)*sr),2.4,0.9,GOLD,BLOOM_GOLD,GLOW,true,2,8,12,0.5);
         }
-        // 地面火海（只贴地，不往中心堆成球）
-        if(time%2==0){
-            for(int i=0;i<16;i++){
-                double a=random.nextDouble()*Math.PI*2,r=Math.sqrt(random.nextDouble())*95*shrink;
-                flameCluster(q.center.add(Math.cos(a)*r,random.nextDouble()*5,Math.sin(a)*r),0.65+0.4*k,2.6);
-            }
-        }
-        // 每 12 刻整体闪一下 + 轻震（形状不变，只是"一直在炸"的压迫感）
-        if(time%12==0){Client.flash(7);Client.shake(7);}
+        // 轻度热浪压迫震动（克制不闪瞎眼）
+        if(time%20==0){Client.shake(4);}
     }
 
     // ------------------------------------------------------------------ 收尾红球（缓慢缩到 1 格方块）
@@ -381,52 +351,22 @@ public final class FurnaceMaxClient {
         if(k<0.35)spawn("ball/"+b.center+"/",PhotonFx.sphere(b.center.add(0,1,0),radius*2.2,3.0,SMOOTH,0,GLOW,true,3,8,26,0.8),12);
     }
 
-    // ------------------------------------------------------------------ 爆炸（往"光污染"方向堆）
+    // ------------------------------------------------------------------ 阶段一辅助：爆炸瞬间冲击波与抛洒余烬（核心穹顶与 28 条抛物线火花丝线由 FurnaceMaxRenderer 渲染）
     private static void blast(Vec3 center){
+        Client.shake(18);Client.flash(8);
         if(!PhotonFx.ready())return;
-        Client.shake(90);Client.flash(34);
-        GojoBlastClient.spawn(center,120,0xFFC070);
-        GojoBlastClient.spawn(center.add(0,10,0),62,0xFFE8B0);
-        GojoBlastClient.spawn(center,30,0xFFFFFFF0);
-        GojoBlastClient.spawn(center.add(0,30,0),44,0xFFFF9A3C);
-        // 九道冲击波（含纯白内环与超大外环）
-        double[] swR={0.14,0.30,0.50,0.72,1.0,1.10,1.45,1.90,2.40};
-        int[] swL={22,28,34,40,48,58,72,88,104};
-        int[] swC={0xFFFFFFFF,0xFFFFE0A8,0xE0FFD9A0,0xD0FF9A50,0xF0FF7A20,0xB0FF3A10,0x90FF3A10,0x70FF2A08,0x50FF1A00};
-        for(int i=0;i<swR.length;i++)spawn("blast/",PhotonFx.shockwave(center,swC[i],(float)(FurnaceMax.BLAST_RADIUS*swR[i]),swL[i]),swL[i]+10);
-        for(int ring=1;ring<=12;ring++){                      // 十二道火环 × 每道 12 点
-            double r=FurnaceMax.BLAST_RADIUS*ring/12.0;
-            for(int i=0;i<12;i++){
-                double a=i*Math.PI/6+random.nextDouble()*0.3;
-                Vec3 at=center.add(Math.cos(a)*r,(random.nextDouble()-0.35)*11,Math.sin(a)*r);
-                PhotonFx.spark(at,6.0+ring*1.5,4.6+ring*1.0,ring<=6?FIRE:FIRE_HOT,BLOOM_FIRE,GLOW,true,6,12,(int)(80*X),1.8);
-            }
-        }
-        // 贴地火圈（两层）：让爆炸在地面上也有"烧起来的一圈"
-        spawn("blast/",PhotonFx.ring(center.add(0,0.6,0),FurnaceMax.BLAST_RADIUS*0.96,0.26,0xFFFF6A14,BLOOM_FIRE,260*X,10,16),20);
-        spawn("blast/",PhotonFx.ring(center.add(0,0.6,0),FurnaceMax.BLAST_RADIUS*0.55,0.18,0xFFFFC24A,BLOOM_GOLD,200*X,10,16),20);
-        spawn("blast/",PhotonFx.ring(center.add(0,24,0),FurnaceMax.BLAST_RADIUS*0.40,0.22,0xFFFFE0A8,BLOOM_GOLD,160*X,10,16),20);
-        // 九层带物理的放射丝线（飞出去会被重力压弯）
-        spawn("blast/",PhotonFx.lines(center,14,0.06,2.6,GOLD,BLOOM_GOLD,7.5,0.10,(int)(150*X),10,18,false),30);
-        spawn("blast/",PhotonFx.lines(center,7,0.04,1.6,0xFFF0C0,BLOOM_GOLD,11.0,0.14,(int)(120*X),8,14,false),24);
-        spawn("blast/",PhotonFx.lines(center,20,0.09,3.4,DEEP,BLOOM_FIRE,5.0,0.06,(int)(110*X),12,22,false),34);
-        spawn("blast/",PhotonFx.lines(center,30,0.11,4.2,0xB0FF3A10,BLOOM_FIRE,3.2,0.05,(int)(90*X),14,24,false),38);
-        spawn("blast/",PhotonFx.lines(center,44,0.13,5.4,0xA0FF6A14,BLOOM_FIRE,2.4,0.04,(int)(80*X),16,26,false),40);
-        spawn("blast/",PhotonFx.lines(center,4,0.03,1.1,0xFFFFFFFF,BLOOM_GOLD,14.0,0.18,(int)(90*X),6,12,false),22);
-        spawn("blast/",PhotonFx.lines(center,60,0.16,6.6,0x80FF2A08,BLOOM_FIRE,1.6,0.03,(int)(60*X),18,28,false),42);
-        spawn("blast/",PhotonFx.lines(center,100,0.20,8.0,0x60FF1A00,BLOOM_FIRE,1.0,0.02,(int)(45*X),20,30,false),44);
-        spawn("blast/",PhotonFx.lines(center,2,0.02,0.7,0xFFFFFFF0,BLOOM_GOLD,18.0,0.22,(int)(70*X),5,10,false),18);
-        PhotonFx.ray(center,180,0.02,2.6,0xAAFFD9A0,BLOOM_GOLD,true,7,9,(int)(120*X),10.0);
-        // 五层火海（含高空一层，避免整体看起来只是个球）
-        spawn("blast/",PhotonFx.sphere(center,60,16,FIRE,BLOOM_FIRE,GLOW,true,34,18,(int)(420*X),0.8),56);
-        spawn("blast/",PhotonFx.sphere(center,34,11,FIRE_HOT,BLOOM_FIRE,GLOW,true,28,14,(int)(300*X),1.4),48);
-        spawn("blast/",PhotonFx.sphere(center.add(0,20,0),46,13,DEEP,BLOOM_FIRE,GLOW,true,30,16,(int)(220*X),1.0),52);
-        spawn("blast/",PhotonFx.sphere(center,14,7,0xFFFFFFFF,BLOOM_GOLD,GLOW,true,20,10,(int)(160*X),1.6),42);
-        spawn("blast/",PhotonFx.sphere(center.add(0,38,0),34,11,FIRE,BLOOM_FIRE,GLOW,true,26,14,(int)(150*X),0.9),48);
-        for(int i=0;i<64;i++){                                // 抛洒大块火团
-            double a=random.nextDouble()*Math.PI*2,r=random.nextDouble()*140;
-            Vec3 at=center.add(Math.cos(a)*r,(random.nextDouble()-0.3)*20,Math.sin(a)*r);
-            PhotonFx.blobs(at,10,0.6,1.1,FIRE,BLOOM_FIRE,4.6,0.10,(int)(26*X),8,20);
+        // 三道层次分明的爆炸冲击波环（不堆满屏白雾，保留图 1/2 的高对比明暗冲击）
+        double[] swR={0.22,0.58,1.05};
+        int[] swL={18,28,38};
+        int[] swC={0xFFFFF4C8,0xE8FF8A24,0xA8E02C08};
+        for(int i=0;i<swR.length;i++)spawn("blast/",PhotonFx.shockwave(center,swC[i],(float)(FurnaceMax.BLAST_RADIUS*swR[i]),swL[i]),swL[i]+6);
+        // 贴地热浪火圈 + 少量带重力抛洒火星余烬
+        spawn("blast/",PhotonFx.ring(center.add(0,0.6,0),42,0.22,0xFFFF7A18,BLOOM_FIRE,160,8,16),22);
+        spawn("blast/",PhotonFx.lines(center.add(0,2,0),10,0.05,2.2,GOLD,BLOOM_GOLD,8.5,0.14,90,8,20,false),26);
+        for(int i=0;i<24;i++){
+            double a=random.nextDouble()*Math.PI*2,r=8+random.nextDouble()*52;
+            Vec3 at=center.add(Math.cos(a)*r,1.0+random.nextDouble()*10,Math.sin(a)*r);
+            PhotonFx.blobs(at,3.5,0.5,1.0,i%3==0?FIRE_HOT:FIRE,BLOOM_FIRE,3.2,0.12,18,6,18);
         }
     }
 

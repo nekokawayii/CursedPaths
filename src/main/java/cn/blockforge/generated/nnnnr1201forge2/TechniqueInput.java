@@ -40,6 +40,15 @@ public final class TechniqueInput {
             else character.culling.CullingRules.choose(p,input.motion());
             return;
         }
+        // 全领域通用结印拦截：结印中再次按下同一领域键可随时取消，其它术式一律等待结印完成
+        if(character.domain.DomainSealManager.sealing(p)){
+            if(input.phase()==0){
+                if(character.domain.DomainSealManager.sealingSkill(p,input.skill()))
+                    character.domain.DomainSealManager.cancel(p,"再次按下释放键");
+                else CastFeedback.tell(p,"领域结印中：只能再次按同一领域键取消");
+            }
+            return;
+        }
         if(input.phase()==0&&character.CharacterService.hakari(p)&&input.skill()==character.hakari.HakariSkills.DOMAIN
             &&character.hakari.HakariDomain.active(p)){character.hakari.HakariDomain.close(p,"主动收起");return;}
         if(input.phase()==0&&character.mainline.Mainline.domainSkill(p,input.skill())&&!DomainClash.counterCasting(p)){

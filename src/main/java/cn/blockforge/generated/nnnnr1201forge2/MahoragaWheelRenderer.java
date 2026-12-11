@@ -69,11 +69,23 @@ public final class MahoragaWheelRenderer {
             buffers.endBatch();
             RenderSystem.depthMask(true);RenderSystem.enableCull();
             ps.popPose();
-            // ---- 转动特效：自绘扩散金环（重做，无 Photon） ----
+            // ---- 转动特效：自绘扩散金环 + 八道旋转辐条星芒（重做，无 Photon） ----
             if(entry.ring>0){
                 ring(ps,camera,at,entry.ringProgress(),tint,entry.flash);
-                // 兜底：再画一圈更大的亮环，保证"转了"这件事在任何视角都看得见
                 bigRing(ps,camera,at,entry.ringProgress(),tint,entry.flash);
+                spokesBurst(ps,camera,at,entry.ringProgress(),tint,entry.flash);
+            }
+            // ---- 不完全显现专属特效：头顶轻柔呼吸环 + 脚下旋转黑金八握影阵（第一人称自视自动减弱不挡视野） ----
+            if(TenShadowsClient.partial(player.getUUID())){
+                boolean selfFirst=player==mc.player&&mc.options.getCameraType().isFirstPerson();
+                if(!selfFirst){
+                    float breathe=0.5f+0.5f*(float)Math.sin(age*0.09f);
+                    ring(ps,camera,at,0.12f+0.10f*breathe,new float[]{1f,0.88f,0.52f},0.28f+0.14f*breathe);
+                    float pulse=(float)((age*0.022f)%1.0f);
+                    Vec3 foot=owner.position().add(0,0.08,0);
+                    ring(ps,camera,foot,pulse,new float[]{tint[0]*0.85f,tint[1]*0.72f,tint[2]*0.42f},0.46f);
+                    spokesBurst(ps,camera,foot,(age*0.01f)%1.0f,new float[]{0.86f,0.72f,1.0f},0.34f);
+                }
             }
         }
     }
@@ -126,6 +138,36 @@ public final class MahoragaWheelRenderer {
         for(int i=0;i<48;i++){
             double a0=i*Math.PI*2/48,a1=(i+1)*Math.PI*2/48;
             band(b,pose,a0,a1,radius,thickness,red,green,blue,alpha/3,alpha);
+        }
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.enableDepthTest();RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();RenderSystem.enableCull();RenderSystem.disableBlend();
+        ps.popPose();
+    }
+    /** 转格瞬间与不完全显现脚下共用的 8 道旋转星芒辐条。 */
+    private static void spokesBurst(PoseStack ps,Vec3 camera,Vec3 at,float t,float[] tint,float flash){
+        float fade=1f-Math.max(0,Math.min(1,t));
+        int alpha=(int)(210*Math.max(0.25f,fade)*Math.max(0.2f,Math.min(1f,flash)));
+        if(alpha<=6)return;
+        int red=(int)(255*tint[0]),green=(int)(255*tint[1]),blue=(int)(255*tint[2]);
+        float rIn=0.35f,rOut=1.45f+1.15f*t,half=0.045f;
+        ps.pushPose();ps.translate(at.x-camera.x,at.y-camera.y,at.z-camera.z);
+        RenderSystem.disableCull();RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA,GlStateManager.DestFactor.ONE);
+        RenderSystem.depthMask(false);RenderSystem.disableDepthTest();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);RenderSystem.setShaderColor(1,1,1,1);
+        BufferBuilder b=Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
+        var pose=ps.last().pose();
+        double spin=t*Math.PI*0.5;
+        for(int i=0;i<8;i++){
+            double ang=i*Math.PI*0.25+spin;
+            float cos=(float)Math.cos(ang),sin=(float)Math.sin(ang);
+            float px=-sin*half,pz=cos*half;
+            vertex(b,pose,cos*rIn-px,0,sin*rIn-pz,red,green,blue,alpha);
+            vertex(b,pose,cos*rIn+px,0,sin*rIn+pz,red,green,blue,alpha);
+            vertex(b,pose,cos*rOut+px,0,sin*rOut+pz,255,250,220,alpha/4);
+            vertex(b,pose,cos*rOut-px,0,sin*rOut-pz,255,250,220,alpha/4);
         }
         BufferUploader.drawWithShader(b.end());
         RenderSystem.enableDepthTest();RenderSystem.depthMask(true);

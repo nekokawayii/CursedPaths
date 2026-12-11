@@ -13,7 +13,7 @@ uniform vec4 Shadow0, Shadow1, Shadow2, Shadow3;
 uniform vec4 Lens0, Lens1, Lens2, Lens3;
 in vec2 uv;
 out vec4 fragColor;
-const float RANGE = 24.0;
+const float RANGE = 34.0;
 vec3 reconstruct(vec2 p, float depth) {
     vec4 v = InverseViewProjection * vec4(p*2.0-1.0,depth*2.0-1.0,1.0);
     return v.xyz/v.w;
@@ -71,7 +71,7 @@ void main() {
         vec4 light=lights[i], tint=tints[i], lens=lenses[i];
         vec3 toLight=light.xyz-point;
         float distance=length(toLight);
-        if(depth<.999999 && distance<RANGE) {
+        if(depth<.999999 && distance<RANGE && distance>light.w*0.85) {
             float falloff=pow(max(0.0,1.0-distance/RANGE),2.0)/(1.0+distance*distance*.16);
             float diffuse=max(0.0,dot(normal,toLight/max(distance,.0001)));
             float shadow=visibility(i,point+normal*.025,shadows[i]);
@@ -83,25 +83,36 @@ void main() {
         float r=length(delta)/max(lens.z,.00001);
         // 比球体更近的墙和实体保持原样，不能透墙折射前景。
         bool behind=depth>=.999999 || length(point)>lens.w-light.w*.35;
-        if(!behind||r>3.6)continue;
-        float haloPower=exp(-r*r*1.4)*.28;
-        halo+=tint.rgb*haloPower;
-        if(tint.w>.5 && r>.06) {
-            float envelope=1.0-smoothstep(2.4,3.6,r);
-            // 薄透镜方程 beta = theta - thetaE^2/theta：环内反像，环外放大。
-            float bend=1.35*envelope/(r*r+.12);
-            vec2 warped=uv-delta/vec2(aspect,1.0)*bend;
+        if(!behind||r>4.5)continue;
+        // 近脸蓄力平滑衰减，避免 0.5 格近距离把整屏糊成纯白；中远距离呈现强烈彩色过曝强光
+        float nearAtten=smoothstep(0.45,2.4,lens.w);
+        // 环形向外扩散的高饱和强光（保留球心本体清晰纹理，彩色高饱和不泛白）
+        float rimGlow=exp(-pow(max(0.0,r-0.68),2.0)*0.78)*0.64*nearAtten;
+        float outerBloom=exp(-r*r*0.24)*0.38*nearAtten;
+        float edgeHot=exp(-pow((r-0.88)/0.30,2.0))*0.22*nearAtten;
+        // 细腻电影级横向炫光（高饱和同色光带 + 细亮芯）
+        float streakY=exp(-pow(delta.y/max(lens.z*0.08,0.002),2.0));
+        float streakX=exp(-abs(delta.x)/max(lens.z*2.4,0.01));
+        float flare=streakY*streakX*0.34*nearAtten;
+        halo+=tint.rgb*(rimGlow+outerBloom) + mix(tint.rgb,vec3(1.0),0.26)*(edgeHot+flare);
+        // 纯爱因斯坦效应：只弯曲爱因斯坦环（r≈1.05）附近一圈极窄背景像素；球内与外围完全不扭曲，无人工亮环。
+        if(tint.w>.5 && r>.58 && r<1.62) {
+            float ringDist=(r-1.05)/0.165;
+            float ringMask=exp(-ringDist*ringDist);
+            float bend=0.58*ringMask;
+            vec2 radialDir=delta/max(length(delta),.0001);
+            vec2 warped=uv-radialDir*vec2(1.0/aspect,1.0)*(bend*lens.z);
             // 不把侧边的前景方块拉进后方透镜；越界钳制避免黑边。
             warped=clamp(warped,1.0/FrameSize,1.0-1.0/FrameSize);
             float warpedDepth=texture(Sampler1,warped).r;
             if(warpedDepth>=.999999||length(reconstruct(warped,warpedDepth))>lens.w)
                 sampleUV+=warped-uv;
-            float ring=exp(-pow((r-1.02)*22.0,2.0));
-            halo+=mix(tint.rgb,vec3(1.0),.65)*ring*.65;
         }
     }
     vec3 base=texture(Sampler0,clamp(sampleUV,vec2(0.0),vec2(1.0))).rgb;
-    // 保留黑暗处的材质纹理，以局部色调映射压缩高亮，不把整个场景曝光抬高。
-    vec3 lit=1.0-exp(-illumination*(base*.85+.24));
-    fragColor=vec4(clamp(base+(1.0-base)*lit+halo,0.0,1.0),1.0);
+    // 保留黑暗处的材质纹理，同时让强光照亮周围世界并呈现高饱和耀眼光晕（软压缩防全屏死白）。
+    vec3 lit=1.0-exp(-illumination*(base*.82+.32));
+    vec3 combined=base+(1.0-base)*lit;
+    vec3 softHalo=1.0-exp(-halo*1.25);
+    fragColor=vec4(clamp(combined+softHalo*(1.0-combined*0.35),0.0,1.0),1.0);
 }

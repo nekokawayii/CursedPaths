@@ -46,6 +46,7 @@ public final class SlashImpactClient {
         for(int i=0;i<7;i++)level.addParticle(ParticleTypes.SMOKE,center.x,center.y,center.z,(random.nextDouble()-.5)*.12,.05+random.nextDouble()*.07,(random.nextDouble()-.5)*.12);
         level.playLocalSound(center.x,center.y,center.z,SoundEvents.PLAYER_ATTACK_CRIT,SoundSource.PLAYERS,.7f,.65f+random.nextFloat()*.2f,false);
         if(mc.player!=null&&(e.seed()==mc.player.getId()||mc.player.distanceToSqr(center)<25))Client.slashShake();
+        character.sukuna.SukunaDomainVisuals.onSlashImpact(center,e.size()>0);
         if(e.size()>0&&target!=null)capture(target,e.position(),e.direction());
     }
     public static void clear(){corpses.clear();tick=0;}

@@ -124,6 +124,11 @@ public final class GojoEntity extends Monster {
     }
     @Override protected void customServerAiStep(){
         if(level().isClientSide)return;
+        if(getPersistentData().getBoolean(character.shinjuku.ShinjukuConfig.TAG_BATTLE_ACTIVE)){
+            bar.setProgress(Math.max(0,Math.min(1,getHealth()/getMaxHealth())));
+            bar.setName(Component.literal("五条悟 · "+(int)getHealth()+" / "+(int)getMaxHealth()));
+            return;
+        }
         long now=level().getGameTime();
         bar.setProgress(Math.max(0,Math.min(1,getHealth()/getMaxHealth())));
         bar.setName(Component.literal("五条悟 · "+(int)getHealth()+" / "+(int)getMaxHealth()+(domain>0?" · 无量空处":"")));

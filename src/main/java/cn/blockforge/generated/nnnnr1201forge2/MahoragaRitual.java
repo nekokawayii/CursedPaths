@@ -21,7 +21,7 @@ public final class MahoragaRitual {
         if(!level.noCollision(boss)){boss.moveTo(owner.getX(),owner.getY(),owner.getZ(),owner.getYRot()+180,0);}
         if(!level.noCollision(boss)||!level.addFreshEntity(boss)){owner.displayClientMessage(Component.literal("这里容不下魔虚罗，请到更开阔的地方召唤"),true);return false;}
         boss.beginRitual(owner);
-        ShadowSystem.fx(level,0,owner.position(),owner.position(),2,40);
+        character.megumi.MegumiFx.send(level,character.megumi.MegumiFx.MAHORAGA_DESCENT,boss.position(),owner.position(),4.8f,56);
         return true;
     }
     /** 法轮状态播报：玩家据此判断还剩几种攻击类型可用。 */

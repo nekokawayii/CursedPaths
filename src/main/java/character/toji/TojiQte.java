@@ -36,7 +36,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  */
 public final class TojiQte {
     // ── 数值 ──────────────────────────────────────────────
-    public static final double THREAT_RADIUS = 2.0;
+    public static final double THREAT_RADIUS = 2.6;     // 预警半径提升至 2.6 格，对高速冲锋/箭矢响应更自然
     public static final int WINDOW_TICKS = 16;          // 红光窗口 0.8 秒
     public static final int PERFECT_TICKS = 20;         // 完美闪避后翻倍/加速持续 1 秒
     public static final int COMBO_TICKS = 100;          // 完美闪避后连招窗口 5 秒
@@ -61,8 +61,8 @@ public final class TojiQte {
         K_COMBO = "TojiComboUntil", K_SEQ = "TojiComboSeq", K_SEQ_AT = "TojiComboAt",
         K_IFRAME = "TojiIframesUntil", K_SLIDE = "TojiSlideUntil", K_AIR = "TojiAirDodgeUntil",
         K_POSE = "TojiPoseAt", K_STUN = "TojiStunUntil", K_PENDING = "TojiPendingAt";
-    /** 输入后延迟几刻再结算，给"连点第二下/加修饰键"留出时间。 */
-    public static final int COMMIT_TICKS = 5;
+    /** 输入后延迟几刻再结算，给"连点第二下/加修饰键"留出时间（无更长前缀歧义时立刻秒出）。 */
+    public static final int COMMIT_TICKS = TojiRules.QTE_COMMIT_TICKS;
 
     public static long now(Player p) { return p.level().getGameTime(); }
 
@@ -134,10 +134,11 @@ public final class TojiQte {
                 continue;
             }
             if (!(entity instanceof LivingEntity living)) continue;
-            boolean hostile = living instanceof Monster
-                || (living instanceof Mob mob && mob.getTarget() == MaidBridge.body(p))
-                || (MaidBridge.body(p) instanceof Mob self && self.getTarget() == living)
-                || living.getLastHurtByMob() == p
+            // 正在被甚尔眩晕的生物不反复弹出红光预警，避免贴脸连招被抢焦点
+            long now = p.level().getGameTime();
+            if (now < data(living).getLong(K_STUN) || now < data(living).getLong("TojiWarnCd")) continue;
+            boolean hostile = (living instanceof Mob mob && mob.getTarget() == MaidBridge.body(p))
+                || (living instanceof Monster && living.distanceToSqr(p) <= THREAT_RADIUS * THREAT_RADIUS)
                 || (living instanceof Player other && other != p && CombatSettings.canHit(p, other));   // 被标敌的玩家也当敌人
             if (!hostile || !CombatSettings.canHit(p, living)) continue;
             double distance = living.distanceToSqr(p);
@@ -150,6 +151,9 @@ public final class TojiQte {
         CompoundTag d = Curse.data(p);
         d.putLong(K_WINDOW, n + WINDOW_TICKS);
         d.putInt(K_TARGET, threat.getId());
+        if (threat instanceof LivingEntity living) {
+            data(living).putLong("TojiWarnCd", n + 36);
+        }
         ServerLevel level = p.serverLevel();
         // 只给本人发红色边缘光；标记广播给同维度所有人（别人也能看到"这东西被红圈锁住了"）
         Network.sendTo(p, new Network.Effect(TojiFx.QTE_ON, p.getId(), p.position(), Vec3.ZERO,
@@ -164,26 +168,44 @@ public final class TojiQte {
         if (!TojiCombat.allowed(p)) return;
         long n = now(p);
         CompoundTag d = Curse.data(p);
+        // 慢刀蓄势中途按闪避/身法/滑铲 → 优先触发「虚晃闪步·快刀变招」骗招衔接
+        if ((token == DODGE || token == BACKSTEP || token == MOBILITY || token == SLIDE)
+            && TojiCombat.isWindupCancelable(p) && n >= d.getLong(K_WINDOW)) {
+            if (TojiCombat.tryFeintCancel(p)) {
+                resetSequence(p);
+                return;
+            }
+        }
         switch (token) {
             case DODGE -> {
                 if (n < d.getLong(K_WINDOW)) dodge(p, n, false);
             }
             case BACKSTEP -> {
                 if (n < d.getLong(K_WINDOW)) dodge(p, n, true);
+                else {
+                    Vec3 back = p.getLookAngle().multiply(-1, 0, -1);
+                    if (back.lengthSqr() < 0.01) back = new Vec3(0, 0, 1);
+                    teleportAlong(p, back.normalize(), BACKSTEP_DISTANCE);
+                    d.putLong(K_IFRAME, n + 8);
+                    d.putLong(K_COMBO, n + COMBO_TICKS);
+                    extendComboWindow(p);
+                }
             }
             case SLIDE -> {
-                if (n < d.getLong(K_WINDOW)) slide(p, n);
+                if (n < d.getLong(K_WINDOW) || n < d.getLong(K_COMBO)) slide(p, n);
             }
             case AIR_DODGE -> {
-                if (n < d.getLong(K_WINDOW) && !p.onGround()) airDodge(p, n);
+                if ((n < d.getLong(K_WINDOW) || n < d.getLong(K_COMBO)) && !p.onGround()) airDodge(p, n);
             }
             case MOBILITY -> {
                 if (!p.onGround()) {
                     if (d.getBoolean("TojiAirDodged")) airJump(p, n);
                     else airDodge(p, n);
                 } else {
-                    Vec3 back = p.getLookAngle().multiply(-1, 0, 1).normalize();
-                    teleportAlong(p, back, BACKSTEP_DISTANCE);
+                    // 修复 Z 轴未取反导致斜向跑偏的问题
+                    Vec3 back = p.getLookAngle().multiply(-1, 0, -1);
+                    if (back.lengthSqr() < 0.01) back = new Vec3(0, 0, 1);
+                    teleportAlong(p, back.normalize(), BACKSTEP_DISTANCE);
                     p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
                         SoundSource.PLAYERS, 0.5f, 0.8f);
                     d.putLong(K_COMBO, n + COMBO_TICKS);
@@ -195,9 +217,12 @@ public final class TojiQte {
             case WEAPON_TENKA -> equipWeapon(p, false);
             default -> { }
         }
-        com.mojang.logging.LogUtils.getLogger().info("[甚尔] 输入 token={} 窗口={} 连招窗口={}",
-            token, n < d.getLong(K_WINDOW), n < d.getLong(K_COMBO));
         push(p, token, n);
+        // 若当前序列已无更长连招前缀歧义且正在连招窗内，0 延迟秒出，消除粘滞感
+        if (inCombo(p) && TojiCombos.isUnambiguousTerminal(p)) {
+            d.remove(K_PENDING);
+            TojiCombos.tryMatch(p);
+        }
     }
 
     /** 完美闪避：躲开 5 格（背对威胁方向）、无敌帧、速度 ×2、下一击翻倍。 */
@@ -256,10 +281,21 @@ public final class TojiQte {
         p.displayClientMessage(Component.literal("空中闪避").withStyle(net.minecraft.ChatFormatting.RED), true);
     }
 
-    /** 连招窗口：只给本人发一条 size=-1 的窗口包（客户端据此继续接管按键 1.5 秒）。 */
+    /** 连招窗口：只给本人发一条 size=-1 的窗口包（客户端据此继续接管按键）。 */
     private static void extendComboWindow(ServerPlayer p) {
         Network.sendTo(p, new Network.Effect(TojiFx.QTE_ON, p.getId(), p.position(), Vec3.ZERO,
             -1f, COMBO_TICKS, 0));
+    }
+
+    /** 主动快慢刀命中或虚晃变招后开启「战斗节奏窗」（size=-2：柔和接续提示，不拉满全屏红光）。 */
+    public static void openFlowWindow(ServerPlayer p, int ticks) {
+        long n = now(p);
+        CompoundTag d = Curse.data(p);
+        d.putLong(K_COMBO, Math.max(d.getLong(K_COMBO), n + ticks));
+        if (!(p instanceof net.minecraftforge.common.util.FakePlayer)) {
+            Network.sendTo(p, new Network.Effect(TojiFx.QTE_ON, p.getId(), p.position(), Vec3.ZERO,
+                -2f, ticks, 0));
+        }
     }
 
     private static void airJump(ServerPlayer p, long n) {
@@ -272,19 +308,9 @@ public final class TojiQte {
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.6f, 1.3f);
     }
 
-    /** 沿 direction 方向平移 distance 格，逐步试探避免卡墙。 */
+    /** 沿 direction 方向平移 distance 格，带 1 格台阶容错避免被微凸卡住。 */
     public static void teleportAlong(ServerPlayer p, Vec3 direction, double distance) {
-        Vec3 start = p.position(), destination = start;
-        Vec3 step = direction.normalize().scale(0.25);
-        int steps = (int) Math.ceil(distance / 0.25);
-        for (int i = 0; i < steps; i++) {
-            Vec3 next = destination.add(step);
-            var box = p.getBoundingBox().move(next.subtract(start));
-            if (!p.serverLevel().hasChunkAt(net.minecraft.core.BlockPos.containing(next))
-                || !p.level().getWorldBorder().isWithinBounds(box)
-                || !p.level().noCollision(MaidBridge.body(p), box)) break;
-            destination = next;
-        }
+        Vec3 destination = TojiCombat.stepDash(p, direction, distance);
         p.teleportTo(destination.x, destination.y, destination.z);
         if (!(p instanceof net.minecraftforge.common.util.FakePlayer))
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
@@ -341,6 +367,7 @@ public final class TojiQte {
     public static void resetSequence(ServerPlayer p) {
         Curse.data(p).remove(K_SEQ);
         Curse.data(p).remove(K_PENDING);
+        TojiCombat.syncHud(p, TojiFx.HUD_CLEAR_PRESSED, 1, 0);
     }
 
     public static int perfectCount(Player p) { return Curse.data(p).getInt(K_COUNT); }
@@ -387,8 +414,11 @@ public final class TojiQte {
         double bestScore = -1;
         for (LivingEntity living : p.serverLevel().getEntitiesOfClass(LivingEntity.class,
                 new AABB(p.position(), p.position()).inflate(reach + 2),
-                t -> t != p && t.isAlive() && !t.isSpectator() && CombatSettings.canHit(p, t)
-                     && p.distanceToSqr(t)<=reach*reach && MaidBridge.body(p).hasLineOfSight(t))) {
+                t -> {
+                    double eff = reach + t.getBbWidth() * 0.5;
+                    return t != p && t.isAlive() && !t.isSpectator() && CombatSettings.canHit(p, t)
+                        && p.distanceToSqr(t) <= eff * eff && MaidBridge.body(p).hasLineOfSight(t);
+                })) {
             Vec3 delta = living.getBoundingBox().getCenter().subtract(eye);
             double along = delta.dot(look);
             if (along < 0 || along > reach + 2) continue;
@@ -499,10 +529,10 @@ public final class TojiQte {
         }
     }
 
-    /** 尘土/冲击波小特效。 */
+    /** 尘土/冲击波小特效（克制轻盈，不遮挡视线）。 */
     public static void dust(ServerLevel level, Vec3 at, double radius) {
-        level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 18, radius * 0.6, 0.1, radius * 0.6, 0.05);
-        level.sendParticles(ParticleTypes.CRIT, at.x, at.y + 0.8, at.z, 24, radius * 0.5, 0.4, radius * 0.5, 0.2);
+        level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.12, at.z, 4, radius * 0.45, 0.05, radius * 0.45, 0.04);
+        level.sendParticles(ParticleTypes.CRIT, at.x, at.y + 0.55, at.z, 10, radius * 0.4, 0.25, radius * 0.4, 0.22);
     }
 
     private TojiQte() {}

@@ -1,0 +1,23 @@
+{
+ "name": "toji_iaido_burst",
+ "author": "jujutsu_kaisen_cursed_paths",
+ "description": "Toji crouched iaido stance into piercing dash and delayed cross-cut",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 24,
+  "stopTick": 24,
+  "isLoop": false,
+  "returnTick": 0,
+  "nsfw": false,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   { "tick": 0, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } },
+   { "tick": 3, "body": { "x": 38, "y": -34, "z": -12 }, "leftArm": { "x": -62, "y": 24, "z": -10 }, "rightArm": { "x": 46, "y": -18, "z": 12 } },
+   { "tick": 10, "body": { "x": 44, "y": -44, "z": -15 }, "leftArm": { "x": -68, "y": 28, "z": -12 }, "rightArm": { "x": 56, "y": -24, "z": 14 } },
+   { "tick": 12, "body": { "x": 32, "y": 58, "z": 16 }, "leftArm": { "x": -22, "y": -12, "z": -28 }, "rightArm": { "x": -124, "y": 32, "z": 34 } },
+   { "tick": 17, "body": { "x": 26, "y": 52, "z": 12 }, "leftArm": { "x": -26, "y": -10, "z": -24 }, "rightArm": { "x": -112, "y": 26, "z": 28 } },
+   { "tick": 24, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } }
+  ]
+ }
+}

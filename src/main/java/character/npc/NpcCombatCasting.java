@@ -94,6 +94,7 @@ public final class NpcCombatCasting {
     @SubscribeEvent public static void tick(LivingEvent.LivingTickEvent e) {
         if (!(e.getEntity() instanceof Mob mob) || mob.level().isClientSide || !NpcBridge.supports(mob)
             || !mob.isAlive() || mob.isNoAi()) return;
+        if (mob.getPersistentData().getBoolean(character.shinjuku.ShinjukuConfig.TAG_BATTLE_ACTIVE)) return;
         var actor=NpcBridge.actorFor(mob);
         if(DomainClash.active(mob)||DomainClash.stunned(mob)){DomainClash.hold(mob);return;}
         var data=mob.getPersistentData();LivingEntity target=mob.getTarget();

@@ -79,7 +79,7 @@ public final class GuardianPlayerSkills {
         if(skill<0||skill>=COUNT||!p.isAlive()||p.isSpectator()||DomainClash.active(p)||!(GuardianCombat.awakened(p)||character.CharacterService.yuji(p))||!character.CharacterService.allowsSkill(p,skill+7))return false;
         if(skill==7)return p instanceof MaidBridge.Actor actor?ReverseOutput.maidReady(actor):Curse.canSpend(p,COST[skill])&&!Curse.active(p,"ReverseOutputCooldown");
         State s=states.get(p.getUUID());long now=p.level().getGameTime();
-        if(!Curse.canSpend(p,COST[skill])||!Curse.canUseTechnique(p)||SoulCombat.suppressed(p)||now<cooldownUntil(p,s,skill)||s!=null&&(s.casting>=0||s.stunUntil>now))return false;
+        if(!Curse.canSpend(p,COST[skill])||!Curse.canUseTechnique(p)||SoulCombat.suppressed(p)||character.domain.DomainSealManager.sealing(p)||now<cooldownUntil(p,s,skill)||s!=null&&(s.casting>=0||s.stunUntil>now))return false;
         if(skill==5)return MaidBridge.domainReady(p)&&!Skills.domainActive(p)&&!sustaining(p)&&(!MaidBridge.isCaster(p)||!GuardianEntity.locked(MaidBridge.body(p))&&!locked(p));
         return true;
     }
@@ -90,6 +90,11 @@ public final class GuardianPlayerSkills {
         if(Curse.burnout(p)&&skill!=7){p.displayClientMessage(Component.literal("术式熔断中：只能使用术式反转或修复熔断"),true);return;}
         State s=states.get(p.getUUID());if(s==null||s.p!=p||s.level!=p.level()){if(s!=null)cleanup(s);s=new State(p);states.put(p.getUUID(),s);}
         long now=p.level().getGameTime();
+        if(character.domain.DomainSealManager.sealing(p)){
+            if(skill==5&&character.domain.DomainSealManager.sealingSkill(p,12))character.domain.DomainSealManager.cancel(p,"再次按下释放键");
+            else p.displayClientMessage(Component.literal("领域结印中：无法施放其他术式，再按领域键取消"),true);
+            return;
+        }
         if(skill==5&&Skills.domainActive(p)){Skills.closeDomain(p,true);return;}
         if(skill==5&&s.domainUntil>now){closeDomain(s,true);return;}
         if(SoulCombat.suppressed(p)||s.stunUntil>now){p.displayClientMessage(Component.literal("术式被压制，暂时无法释放"),true);return;}
@@ -107,7 +112,17 @@ public final class GuardianPlayerSkills {
             case 2 -> {int count=s.count("BloodCount",128);for(int i=0;i<count;i++){double a=i*Math.PI*2/Math.max(1,count);if(blood.size()<4096)blood.add(new Blood(s,target,new Vec3(Math.cos(a),((i%5)-2)*0.12,Math.sin(a)).scale(Math.min(8,s.v("BloodSpeed")))));}s.casting=-1;}
             case 3 -> {s.boostUntil=now+s.ticks("BoostSeconds");boost(s,true);fx(s,136,p.position(),Vec3.ZERO,1,24,0);s.casting=-1;}
             case 4 -> {if(grids.size()<128)grids.add(new Grid(s));fx(s,126,p.position(),Vec3.ZERO,(float)Math.min(512,s.v("GridRadius")),GuardianGridSlash.LIFETIME,0);s.casting=-1;}
-            case 5 -> {Skills.closeDomain(p);MaidBridge.domainOpened(p);s.center=p.position();s.domainUntil=now+ShrineRules.domainTicks(MaidBridge.isCaster(p));fx(s,90,s.center,Vec3.ZERO,(float)Math.min(512,s.v("DomainRadius")),(int)(s.domainUntil-now),1);s.casting=-1;DomainClash.opened(p,s.center,Math.min(512,s.v("DomainRadius")));}
+            case 5 -> {
+                s.casting=-1;
+                final State st=s;
+                character.domain.DomainSealManager.start(p,12,character.domain.DomainSealManager.CODE_IWATE,()->{
+                    Skills.closeDomain(p);MaidBridge.domainOpened(p);
+                    long openNow=st.level.getGameTime();
+                    st.center=p.position();st.domainUntil=openNow+ShrineRules.domainTicks(MaidBridge.isCaster(p));
+                    fx(st,90,st.center,Vec3.ZERO,(float)Math.min(512,st.v("DomainRadius")),(int)(st.domainUntil-openNow),1);
+                    st.casting=-1;DomainClash.opened(p,st.center,Math.min(512,st.v("DomainRadius")));
+                });
+            }
             case 6 -> {if(target==null){fx(s,84,p.getEyePosition(),p.getEyePosition().add(p.getLookAngle().scale(8)),1,s.ticks("DashWindup"),0);break;}Vec3 side=target.getLookAngle().cross(new Vec3(0,1,0)).normalize();Vec3 point=target.position().add(side.scale(Math.min(6,s.v("TeleportDistance"))));if(p.distanceToSqr(target)<=32*32&&p.hasLineOfSight(target)&&s.level.noCollision(p,p.getBoundingBox().move(point.subtract(p.position()))))p.teleportTo(point.x,point.y,point.z);fx(s,84,p.getEyePosition(),target.getEyePosition(),1,s.ticks("DashWindup"),0);}
         }
     }

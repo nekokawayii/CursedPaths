@@ -1,0 +1,23 @@
+{
+ "name": "toji_slow_cleave",
+ "author": "jujutsu_kaisen_cursed_paths",
+ "description": "Toji delayed heavy cleave with tense hold and snap burst",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 24,
+  "stopTick": 24,
+  "isLoop": false,
+  "returnTick": 0,
+  "nsfw": false,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   { "tick": 0, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } },
+   { "tick": 3, "body": { "x": 24, "y": -48, "z": -12 }, "leftArm": { "x": -52, "y": -10, "z": -18 }, "rightArm": { "x": -146, "y": -20, "z": 22 } },
+   { "tick": 10, "body": { "x": 32, "y": -62, "z": -16 }, "leftArm": { "x": -58, "y": -14, "z": -22 }, "rightArm": { "x": -162, "y": -26, "z": 26 } },
+   { "tick": 12, "body": { "x": 42, "y": 68, "z": 16 }, "leftArm": { "x": -18, "y": 14, "z": -20 }, "rightArm": { "x": 66, "y": 24, "z": 24 } },
+   { "tick": 17, "body": { "x": 36, "y": 60, "z": 12 }, "leftArm": { "x": -22, "y": 10, "z": -16 }, "rightArm": { "x": 54, "y": 18, "z": 18 } },
+   { "tick": 24, "body": { "x": 0, "y": 0, "z": 0 }, "leftArm": { "x": 0, "y": 0, "z": 0 }, "rightArm": { "x": 0, "y": 0, "z": 0 } }
+  ]
+ }
+}

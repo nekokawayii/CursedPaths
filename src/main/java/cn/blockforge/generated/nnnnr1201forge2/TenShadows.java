@@ -93,7 +93,11 @@ public final class TenShadows {
         if(!changed)return;
         if(enabled){
             MahoragaAdaptStore.sync(p);
-            p.displayClientMessage(Component.literal("不完全显现 · 适应之轮已悬于头顶"),true);
+            MahoragaVisuals.send(p.serverLevel(),MahoragaVisuals.FX_PARTIAL_OPEN,p.getId(),p.position(),Vec3.ZERO,4.2f,24,0L);
+            MahoragaVisuals.send(p.serverLevel(),MahoragaVisuals.FX_ADAPT_SURGE,p.getId(),p.position().add(0,p.getBbHeight()+0.35,0),Vec3.ZERO,1.8f,20,1L);
+            MahoragaVisuals.banner(p.serverLevel(),p.getId(),p.position(),4,0,0,0,1f);
+            p.serverLevel().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.BELL_RESONATE,net.minecraft.sounds.SoundSource.PLAYERS,1.5f,0.92f);
+            p.displayClientMessage(Component.literal("不完全显现 · 适应之轮已悬于头顶（免疫攻击时触发法轮反震）"),true);
         }else{
             Network.send(p.serverLevel(),new Network.Effect(MahoragaVisuals.WHEEL_END,p.getId(),p.position(),Vec3.ZERO,0,1,0));
             p.displayClientMessage(Component.literal("不完全显现已解除"),true);
@@ -118,7 +122,7 @@ public final class TenShadows {
         if(c.level.getGameTime()>=c.end){
             chants.remove(p.getUUID());sync(p);
             if(tamed(p))MahoragaAdaptStore.summonAlly(p);else MahoragaRitual.summon(p);
-        }else if(p.tickCount%20==0)sync(p);
+        }else if(p.tickCount%20==0){sync(p);character.megumi.MegumiFx.send(c.level,character.megumi.MegumiFx.INK_POOL,c.anchor,c.anchor,3.0f,26);}
     }
     private static void ensureRoom(ServerLevel level){
         // 显式载入床位区块后再找实体，避免卸载期间误判为空而补刷重复肉身。

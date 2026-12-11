@@ -25,6 +25,7 @@ public final class ClientBootstrap {
         modBus.addListener(SkillBlackHole::register);
         modBus.register(BloodClient.Registration.class);
         modBus.addListener(BloodRealmRenderer::shaders);
+        modBus.addListener(FurnaceMaxRenderer::registerShaders);
         Network.motionReceiver=DismantleMotionClient::receive;
         MeleeCombo.receiver=MeleeComboClient::receive;
         modBus.addListener(EntityRendererRegistry::register);
@@ -45,6 +46,7 @@ public final class ClientBootstrap {
         modBus.register(character.mahito.MahitoArmsClient.class);   // EntityRenderersEvent.AddLayers：真人的手臂层
         modBus.register(character.jogo.JogoDomainShaders.class);    // RegisterShadersEvent：漏壶领域贴图材质
         modBus.register(character.yuki.YukiShaders.class);          // RegisterShadersEvent：九十九由基 3D 星之怒与凰轮着色器
+        modBus.register(character.sukuna.SukunaDomainShaders.class);// RegisterShadersEvent：宿傩伏魔御厨子穹顶与立体斩击着色器
         modBus.register(WallpaperSlash.Registration.class);          // RegisterShadersEvent：壁纸斩击专用材质
         modBus.register(FistFlameClient.Registration.class);         // EntityRenderersEvent.AddLayers：附拳手臂层
         modBus.register(DomainWorldRenderer.Setup.class);            // FMLClientSetupEvent：领域快照接收器接线
@@ -89,6 +91,8 @@ public final class ClientBootstrap {
         gameBus.register(GojoVoidClient.class);
         gameBus.register(character.jogo.JogoFxClient.class);
         gameBus.register(character.yuki.YukiVisuals.class);
+        gameBus.register(character.sukuna.SukunaDomainVisuals.class);
+        gameBus.register(character.domain.DomainIntroClient.class);
         gameBus.register(character.mahito.MahitoVisuals.class);
         gameBus.register(character.mahito.TransformedScaleClient.class);
         gameBus.register(NetBranchVisuals.class);
@@ -97,6 +101,10 @@ public final class ClientBootstrap {
         gameBus.register(VoidBossClient.class);
         gameBus.register(RuinClient.class);
         gameBus.register(MahoragaWheelRenderer.class);
+        gameBus.register(MahoragaCombatVisuals.class);
+        gameBus.register(MahoragaHudOverlay.class);
+        gameBus.register(FurnaceMaxRenderer.class);
+        gameBus.register(FurnaceMaxPoseClient.class);
         gameBus.register(IwateAtmosphere.class);
         gameBus.register(ShinbukeVisuals.class);
         gameBus.register(NaoyaVisuals.class);
@@ -117,6 +125,8 @@ public final class ClientBootstrap {
         gameBus.register(WallpaperClient.class);
         gameBus.register(CreativeRestorerClient.class);
         gameBus.register(YujiFxClient.class);
+        character.shinjuku.ShinjukuClient.install();
+        gameBus.register(character.shinjuku.ShinjukuClient.class);
         gameBus.addListener(EntityRendererRegistry::login);
         gameBus.addListener(EntityRendererRegistry::logout);
         gameBus.addListener(EventPriority.LOWEST,EntityRendererRegistry::entityJoined);
